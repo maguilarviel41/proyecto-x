@@ -1,0 +1,344 @@
+---
+/**
+ * Pantallas de la especialista. Menú lateral en azul cielo, como en los bocetos, con los
+ * recursos unificados en un desplegable (lo pidieron Blanca y Silvia en el Canva).
+ */
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Marca from '@/components/ui/Marca.astro';
+import DialogoAsignar from '@/components/especialista/DialogoAsignar.astro';
+import DialogoGuardar from '@/components/especialista/DialogoGuardar.astro';
+import { ESPECIALISTA } from '@/config';
+import type { ConfigAvatar } from '@/design/avatar';
+import type { NombreIcono } from '@/design/iconos';
+import Base from './Base.astro';
+import { sinBase, url } from '@/lib/rutas';
+
+interface Props {
+  titulo: string;
+  antetitulo?: string;
+  /** Si la cabecera lleva el avatar de un alumno (ficha). */
+  avatar?: { alumno: string; config: ConfigAvatar };
+}
+const { titulo, antetitulo, avatar } = Astro.props;
+const ruta = sinBase(Astro.url.pathname);
+
+interface Enlace {
+  href: string;
+  texto: string;
+  icono: NombreIcono;
+}
+const principales: Enlace[] = [
+  { href: '/especialista/', texto: 'Inicio', icono: 'house' },
+  { href: '/especialista/alumnado/', texto: 'Alumnado', icono: 'users-three' },
+  { href: '/especialista/agenda/', texto: 'Agenda', icono: 'calendar-dots' },
+];
+const recursos: Enlace[] = [
+  { href: '/especialista/recursos/', texto: 'Nuestros recursos', icono: 'books' },
+  { href: '/especialista/recursos/comunidad/', texto: 'Comunidad', icono: 'users' },
+  { href: '/especialista/recursos/favoritos/', texto: 'Mis favoritos', icono: 'folder-simple' },
+  { href: '/especialista/recursos/crear/', texto: 'Crea tus recursos', icono: 'paint-brush' },
+];
+const guia: Enlace = { href: '/especialista/guia/', texto: 'Guía de uso', icono: 'book-open-text' };
+
+// Las secciones con subpáginas (alumnado/lola, guia/motriz) siguen marcadas; Inicio y "Nuestros
+// recursos" solo en su página exacta (la vista previa de un recurso cuenta como "Nuestros recursos").
+const actual = (href: string) => {
+  if (href === '/especialista/') return ruta === href;
+  if (href === '/especialista/recursos/') return ruta === href || ruta.startsWith(`${href}vista/`);
+  return ruta.startsWith(href);
+};
+const enRecursos = ruta.startsWith('/especialista/recursos/');
+---
+
+<Base titulo={titulo}>
+  <a class="saltar" href="#principal">
+    Saltar al contenido
+  </a>
+  <div class="esp">
+    <aside class="esp__lateral">
+      <Marca href={url('/especialista/')} />
+      <nav aria-label="Principal">
+        <ul role="list" class="nav">
+          {principales.map((e) => (
+            <li>
+              <a href={url(e.href)} aria-current={actual(e.href) ? 'page' : undefined}>
+                <Icono nombre={e.icono} />
+                {e.texto}
+              </a>
+            </li>
+          ))}
+          <li class="nav__grupo" data-abierto={enRecursos ? '' : undefined}>
+            <button
+              type="button"
+              aria-expanded={enRecursos ? 'true' : 'false'}
+              aria-controls="sub-recursos"
+            >
+              <Icono nombre="books" />
+              Recursos
+              <Icono nombre="caret-down" class="nav__flecha" />
+            </button>
+            <ul role="list" id="sub-recursos" class="nav__sub">
+              {recursos.map((e) => (
+                <li>
+                  <a href={url(e.href)} aria-current={actual(e.href) ? 'page' : undefined}>
+                    <Icono nombre={e.icono} />
+                    {e.texto}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </li>
+          <li>
+            <a href={url(guia.href)} aria-current={actual(guia.href) ? 'page' : undefined}>
+              <Icono nombre={guia.icono} />
+              {guia.texto}
+            </a>
+          </li>
+        </ul>
+      </nav>
+      <div class="esp__usuaria">
+        <span class="esp__inicial" aria-hidden="true">
+          {ESPECIALISTA.nombre.charAt(0)}
+        </span>
+        <span>
+          <strong>{ESPECIALISTA.nombre}</strong>
+          <span class="silencio">
+            {ESPECIALISTA.rol} · {ESPECIALISTA.centro}
+          </span>
+        </span>
+        <a class="btn btn--icono btn--fantasma" href={url('/')} aria-label="Salir">
+          <Icono nombre="sign-out" />
+        </a>
+      </div>
+    </aside>
+
+    <main id="principal" class="esp__principal">
+      <header class="esp__cabecera">
+        {avatar && <Avatar alumno={avatar.alumno} config={avatar.config} class="esp__avatar" />}
+        <div class="esp__titulos">
+          {antetitulo && <p class="esp__antetitulo">{antetitulo}</p>}
+          <h1>{titulo}</h1>
+          <slot name="subtitulo" />
+        </div>
+        <div class="esp__acciones">
+          <slot name="acciones" />
+        </div>
+      </header>
+      <slot />
+    </main>
+  </div>
+  <DialogoAsignar />
+  <DialogoGuardar />
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.nav__grupo > button').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      const grupo = boton.parentElement;
+      const abierto = boton.getAttribute('aria-expanded') === 'true';
+      boton.setAttribute('aria-expanded', String(!abierto));
+      grupo?.toggleAttribute('data-abierto', !abierto);
+    });
+  });
+</script>
+
+<style>
+  .saltar {
+    position: fixed;
+    z-index: 60;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.6rem 1rem;
+    border-radius: var(--r-m);
+    background: var(--tinta);
+    color: var(--blanco);
+    transform: translateY(-200%);
+  }
+  .saltar:focus {
+    transform: none;
+  }
+  .esp {
+    display: grid;
+    grid-template-columns: 16.5rem minmax(0, 1fr);
+    min-height: 100dvh;
+  }
+  .esp__lateral {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--e-5);
+    height: 100dvh;
+    padding: var(--e-5) var(--e-4);
+    background: var(--cielo);
+    border-right: 3px solid var(--tinta);
+    overflow-y: auto;
+  }
+  .nav {
+    display: grid;
+    gap: 2px;
+  }
+  .nav a,
+  .nav__grupo > button {
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+    width: 100%;
+    min-height: var(--toque);
+    padding: 0.5rem 0.85rem;
+    border: 0;
+    border-radius: var(--r-m);
+    background: transparent;
+    color: var(--tinta);
+    font-family: var(--f-titulo);
+    font-weight: 800;
+    font-size: var(--t-m);
+    text-align: left;
+    text-decoration: none;
+  }
+  .nav :global(svg) {
+    flex: none;
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .nav a:hover,
+  .nav__grupo > button:hover {
+    background: rgb(255 255 255 / 0.45);
+  }
+  .nav a[aria-current='page'] {
+    background: var(--blanco);
+    box-shadow: 0 3px 0 var(--tinta);
+    outline: 2px solid var(--tinta);
+    outline-offset: -2px;
+  }
+  .nav :global(.nav__flecha) {
+    margin-left: auto;
+    transition: transform var(--dur) var(--ease);
+  }
+  .nav__grupo[data-abierto] :global(.nav__flecha) {
+    transform: rotate(180deg);
+  }
+  .nav__sub {
+    display: grid;
+    gap: 2px;
+    padding: 2px 0 var(--e-1) var(--e-5);
+  }
+  .nav__grupo:not([data-abierto]) .nav__sub {
+    display: none;
+  }
+  .nav__sub a {
+    font-size: var(--t-s);
+    min-height: 40px;
+  }
+  .esp__usuaria {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--e-3);
+    margin-top: auto;
+    padding: var(--e-3);
+    border-radius: var(--r-l);
+    background: rgb(255 255 255 / 0.55);
+    font-size: var(--t-s);
+    line-height: 1.25;
+  }
+  .esp__usuaria > span:nth-child(2) {
+    display: grid;
+  }
+  .esp__usuaria .silencio {
+    color: var(--pizarra);
+    font-size: var(--t-xs);
+  }
+  .esp__inicial {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 2.5px solid var(--tinta);
+    border-radius: 50%;
+    background: var(--sol);
+    font-family: var(--f-titulo);
+    font-weight: 900;
+  }
+  .esp__principal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--e-6);
+    width: min(100%, 78rem);
+    padding: var(--e-6) clamp(1rem, 3vw, 3rem) var(--e-8);
+  }
+  .esp__cabecera {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-4) var(--e-5);
+  }
+  .esp__cabecera :global(.esp__avatar) {
+    width: 6rem;
+    border: 3px solid var(--tinta);
+    border-radius: 50%;
+  }
+  .esp__titulos {
+    flex: 1 1 20rem;
+    display: grid;
+    gap: var(--e-1);
+  }
+  .esp__antetitulo {
+    color: var(--pizarra);
+    font-family: var(--f-titulo);
+    font-weight: 800;
+    font-size: var(--t-s);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .esp__acciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-2);
+  }
+
+  /* Tablet en vertical y pantallas estrechas: el menú pasa arriba. */
+  @media (width < 60rem) {
+    .esp {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .esp__lateral {
+      position: sticky;
+      z-index: 20;
+      flex-direction: row;
+      align-items: center;
+      height: auto;
+      padding: var(--e-2) var(--e-3);
+      border-right: 0;
+      border-bottom: 3px solid var(--tinta);
+      overflow: visible;
+    }
+    .esp__lateral nav {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .nav,
+    .nav__sub {
+      display: flex;
+      gap: 2px;
+      padding: 0;
+    }
+    .nav__grupo:not([data-abierto]) .nav__sub {
+      display: flex;
+    }
+    .nav__grupo > button {
+      display: none;
+    }
+    .nav a {
+      white-space: nowrap;
+      font-size: var(--t-s);
+    }
+    .esp__usuaria {
+      display: none;
+    }
+  }
+</style>

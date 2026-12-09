@@ -1,0 +1,82 @@
+[
+  {
+    "id": "mat",
+    "nombre": "Matemáticas",
+    "nombreLocal": "Matemáticas",
+    "idioma": "es",
+    "pregunta": "¿Qué vamos a hacer hoy?",
+    "color": "mat",
+    "apartados": ["Materiales", "Plantillas"],
+    "orden": 1
+  },
+  {
+    "id": "cas",
+    "nombre": "Castellano",
+    "nombreLocal": "Castellano",
+    "idioma": "es",
+    "pregunta": "¿Qué vamos a hacer hoy?",
+    "color": "cas",
+    "apartados": ["Plantillas", "Diccionario visual"],
+    "orden": 2
+  },
+  {
+    "id": "med",
+    "nombre": "Conocimiento del Medio",
+    "nombreLocal": "Conocimiento del Medio",
+    "idioma": "es",
+    "pregunta": "¿Qué vamos a hacer hoy?",
+    "color": "med",
+    "apartados": ["Simulador", "Mis experimentos"],
+    "orden": 3
+  },
+  {
+    "id": "val",
+    "nombre": "Valenciano",
+    "nombreLocal": "Valencià",
+    "idioma": "ca",
+    "pregunta": "Què anem a fer hui?",
+    "color": "val",
+    "apartados": ["Plantilles", "Diccionari visual"],
+    "orden": 4
+  },
+  {
+    "id": "ing",
+    "nombre": "Inglés",
+    "nombreLocal": "English",
+    "idioma": "en",
+    "pregunta": "What are we doing today?",
+    "color": "ing",
+    "apartados": ["Tasks", "Grammar", "Visual dictionary"],
+    "orden": 5
+  },
+  {
+    "id": "pla",
+    "nombre": "Plástica",
+    "nombreLocal": "Plástica",
+    "idioma": "es",
+    "pregunta": "¿Qué vamos a hacer hoy?",
+    "color": "pla",
+    "apartados": ["Dibujo libre"],
+    "orden": 6
+  },
+  {
+    "id": "ef",
+    "nombre": "Educación Física",
+    "nombreLocal": "Educación Física",
+    "idioma": "es",
+    "pregunta": "¿Qué vamos a hacer hoy?",
+    "color": "ef",
+    "apartados": ["Mi calentamiento adaptado"],
+    "orden": 7
+  },
+  {
+    "id": "vor",
+    "nombre": "Valores",
+    "nombreLocal": "Valores",
+    "idioma": "es",
+    "pregunta": "¿Qué vamos a hacer hoy?",
+    "color": "vor",
+    "apartados": ["Emociones"],
+    "orden": 8
+  }
+]

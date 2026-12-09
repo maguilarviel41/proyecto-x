@@ -1,0 +1,180 @@
+[
+  {
+    "id": "lola",
+    "nombre": "Lola",
+    "edad": 10,
+    "curso": "4.º de Primaria",
+    "grupo": "4.º A",
+    "tutora": "Marta (tutora de 4.º A)",
+    "perfil": "motriz",
+    "acceso": "toque",
+    "avatar": {
+      "pelo": "coletas",
+      "colorPelo": "#4a2511",
+      "piel": "#fde0c5",
+      "ojos": "#4a2a14",
+      "ropa": "camiseta",
+      "colorRopa": "#9b7fd1",
+      "complemento": "ninguno"
+    },
+    "contrasena": ["sun-fill", "cat-fill", "flower-fill"],
+    "observaciones": "Trabaja mejor a primera hora. Le motivan mucho los animales. Necesita tiempo extra para seleccionar en la pantalla: no poner límite de tiempo en las actividades.",
+    "documentos": [
+      { "titulo": "Informe psicopedagógico", "fecha": "2026-09-22", "tipo": "informe" },
+      { "titulo": "Plan de actuación personalizado", "fecha": "2026-10-05", "tipo": "plan" },
+      {
+        "titulo": "Pautas de posicionamiento (fisioterapia)",
+        "fecha": "2026-10-19",
+        "tipo": "pauta"
+      }
+    ],
+    "itaca": {
+      "notas": "Revisar en ITACA las faltas del primer trimestre antes de la reunión con la familia."
+    },
+    "horario": [
+      ["mat", "cas", "ing", "med", "ef"],
+      ["cas", "mat", "val", "vor", "pla"],
+      ["mat", "val", "cas", "ing", "med"],
+      ["val", "mat", "ef", "cas", "med"],
+      ["ing", "cas", "mat", "vor", "pla"]
+    ],
+    "asignaciones": [
+      {
+        "recurso": "calentamiento-adaptado",
+        "apartado": "Mi calentamiento adaptado",
+        "enCasa": true
+      },
+      { "recurso": "como-se-siente", "apartado": "Emociones" },
+      { "recurso": "que-hora-es", "apartado": "Materiales" },
+      { "recurso": "accents", "apartado": "Plantilles" },
+      { "recurso": "lienzo-libre", "apartado": "Dibujo libre" }
+    ],
+    "historial": [
+      { "recurso": "sumas-tienda", "haceDias": 1, "aciertos": 3, "total": 3, "lugar": "cole" },
+      {
+        "recurso": "calentamiento-adaptado",
+        "haceDias": 1,
+        "aciertos": 6,
+        "total": 6,
+        "lugar": "casa"
+      },
+      { "recurso": "mayusculas", "haceDias": 3, "aciertos": 2, "total": 3, "lugar": "cole" }
+    ]
+  },
+  {
+    "id": "hugo",
+    "nombre": "Hugo",
+    "edad": 8,
+    "curso": "3.º de Primaria",
+    "grupo": "3.º B",
+    "tutora": "Andrés (tutor de 3.º B)",
+    "perfil": "tea",
+    "acceso": "toque",
+    "avatar": {
+      "pelo": "corto",
+      "colorPelo": "#1f1a17",
+      "piel": "#e2a676",
+      "ojos": "#1f1a17",
+      "ropa": "sudadera",
+      "colorRopa": "#5fa8e8",
+      "complemento": "gafas"
+    },
+    "contrasena": ["car-fill", "moon-fill", "fish-fill"],
+    "observaciones": "Necesita anticipar los cambios de actividad. Funciona muy bien con la agenda visual. Le encantan los coches y los mapas.",
+    "documentos": [
+      { "titulo": "Informe psicopedagógico", "fecha": "2026-09-30", "tipo": "informe" },
+      { "titulo": "Plan de actuación personalizado", "fecha": "2026-10-14", "tipo": "plan" }
+    ],
+    "itaca": { "notas": "" },
+    "horario": [
+      ["cas", "mat", "med", "ing", "pla"],
+      ["mat", "val", "cas", "ef", "vor"],
+      ["cas", "mat", "ing", "val", "med"],
+      ["mat", "cas", "ef", "med", "val"],
+      ["val", "mat", "cas", "vor", "pla"]
+    ],
+    "asignaciones": [
+      { "recurso": "historia-comedor", "apartado": "Emociones", "enCasa": true },
+      { "recurso": "como-se-siente", "apartado": "Emociones" },
+      { "recurso": "sumas-tienda", "apartado": "Materiales" }
+    ],
+    "historial": [
+      { "recurso": "historia-comedor", "haceDias": 0, "aciertos": 6, "total": 6, "lugar": "cole" },
+      { "recurso": "animals", "haceDias": 2, "aciertos": 2, "total": 3, "lugar": "casa" }
+    ]
+  },
+  {
+    "id": "aitana",
+    "nombre": "Aitana",
+    "edad": 7,
+    "curso": "2.º de Primaria",
+    "grupo": "2.º A",
+    "tutora": "Rosa (tutora de 2.º A)",
+    "perfil": "motriz",
+    "acceso": "pulsador",
+    "avatar": {
+      "pelo": "melena",
+      "colorPelo": "#c3561f",
+      "piel": "#f6c9a0",
+      "ojos": "#3f8a4a",
+      "ropa": "cuello",
+      "colorRopa": "#f28fb0",
+      "complemento": "lazo"
+    },
+    "contrasena": ["star-fill", "tree-fill", "sun-fill"],
+    "observaciones": "Usa un pulsador en el reposabrazos derecho. El barrido a velocidad lenta le va mejor. Muy comunicativa.",
+    "documentos": [
+      { "titulo": "Informe psicopedagógico", "fecha": "2026-10-02", "tipo": "informe" }
+    ],
+    "itaca": { "notas": "" },
+    "horario": [
+      ["mat", "cas", "val", "ef", "vor"],
+      ["cas", "mat", "med", "pla", "ing"],
+      ["val", "cas", "mat", "med", "ef"],
+      ["mat", "ing", "cas", "val", "pla"],
+      ["cas", "mat", "med", "vor", "ef"]
+    ],
+    "asignaciones": [
+      { "recurso": "cinco-sentidos", "apartado": "Mis experimentos" },
+      { "recurso": "calentamiento-adaptado", "apartado": "Mi calentamiento adaptado" }
+    ],
+    "historial": [
+      { "recurso": "cinco-sentidos", "haceDias": 4, "aciertos": 2, "total": 3, "lugar": "cole" }
+    ]
+  },
+  {
+    "id": "nil",
+    "nombre": "Nil",
+    "edad": 9,
+    "curso": "4.º de Primaria",
+    "grupo": "4.º B",
+    "tutora": "Pau (tutor de 4.º B)",
+    "perfil": "tea",
+    "acceso": "toque",
+    "avatar": {
+      "pelo": "rizos",
+      "colorPelo": "#8b5a2b",
+      "piel": "#b97c53",
+      "ojos": "#4a2a14",
+      "ropa": "camiseta",
+      "colorRopa": "#62b562",
+      "complemento": "auriculares"
+    },
+    "contrasena": ["soccer-ball-fill", "ice-cream-fill", "moon-fill"],
+    "observaciones": "Usa cascos antirruido en el comedor y en el patio. Prefiere actividades cortas y con final claro.",
+    "documentos": [
+      { "titulo": "Informe psicopedagógico", "fecha": "2026-09-25", "tipo": "informe" },
+      { "titulo": "Plan de actuación personalizado", "fecha": "2026-10-09", "tipo": "plan" }
+    ],
+    "itaca": { "notas": "" },
+    "horario": [
+      ["ing", "mat", "cas", "val", "med"],
+      ["mat", "cas", "ef", "med", "pla"],
+      ["cas", "val", "mat", "vor", "ing"],
+      ["mat", "cas", "med", "ef", "val"],
+      ["val", "ing", "mat", "cas", "vor"]
+    ],
+    "asignaciones": [{ "recurso": "animals", "apartado": "Visual dictionary" }],
+    "historial": []
+  }
+]

@@ -1,0 +1,108 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Ilustracion from '@/components/ui/Ilustracion.astro';
+import type { NombreIlustracion } from '@/design/ilustraciones';
+import Alumno from '@/layouts/Alumno.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { actividadesAlumno } from '@/lib/vistas';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  const [alumnado, asignaturas] = await Promise.all([
+    getCollection('alumnado'),
+    getCollection('asignaturas'),
+  ]);
+  return alumnado.flatMap((alumno) =>
+    asignaturas.map((asignatura) => ({
+      params: { id: alumno.id, asignatura: asignatura.id },
+      props: { alumno, asignatura },
+    })),
+  );
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+  asignatura: CollectionEntry<'asignaturas'>;
+}
+const { alumno, asignatura } = Astro.props;
+const catalogo = await obtenerCatalogo();
+const asig = catalogo.asignaturas[asignatura.id]!;
+const inicial = actividadesAlumno(alumno.id, asig, catalogo.semilla, (id) => catalogo.recursos[id]);
+const lang = asig.idioma === 'ca' ? 'ca' : asig.idioma;
+---
+
+<Alumno
+  alumno={alumno.id}
+  titulo={asig.nombre}
+  volver={url(`/alumno/${alumno.id}/asignaturas/`)}
+  color={`var(--${asig.color})`}
+>
+  <p slot="barra" class="asig-barra" lang={lang}>
+    <Ilustracion nombre={asignatura.id as NombreIlustracion} />
+    {asig.nombreLocal}
+  </p>
+  <h1 lang={lang} class="pregunta">
+    {asig.pregunta}
+  </h1>
+  <px-actividades
+    data-alumno={alumno.id}
+    data-asignatura={asig.id}
+    lang={lang}
+    style={`--cs: var(--${asig.color}-sombra)`}
+  >
+    <Fragment set:html={inicial.valor} />
+  </px-actividades>
+</Alumno>
+
+<script>
+  import { alCambiar, buscarRecurso, catalogo, leer } from '@/lib/demo/estado';
+  import { actividadesAlumno } from '@/lib/vistas';
+
+  class PxActividades extends HTMLElement {
+    connectedCallback() {
+      this.pintar();
+      alCambiar(() => this.pintar());
+    }
+    pintar() {
+      const asig = catalogo().asignaturas[this.dataset['asignatura'] ?? ''];
+      if (asig)
+        this.innerHTML = actividadesAlumno(
+          this.dataset['alumno'] ?? '',
+          asig,
+          leer(),
+          buscarRecurso,
+        ).valor;
+    }
+  }
+  if (!customElements.get('px-actividades')) customElements.define('px-actividades', PxActividades);
+</script>
+
+<style>
+  .asig-barra {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    font-size: var(--t-xl);
+  }
+  .asig-barra :global(svg) {
+    width: 3rem;
+    height: 3rem;
+  }
+  .pregunta {
+    max-width: 100%;
+    padding: var(--e-4) var(--e-6);
+    justify-self: center;
+    border: var(--trazo);
+    border-radius: var(--r-xl);
+    background: var(--blanco);
+    box-shadow: 0 6px 0 var(--tinta);
+    font-size: clamp(1.75rem, 4vw, 2.75rem);
+    text-align: center;
+  }
+  px-actividades {
+    display: block;
+  }
+</style>

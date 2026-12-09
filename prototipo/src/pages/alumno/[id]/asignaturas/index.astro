@@ -1,0 +1,63 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Ilustracion from '@/components/ui/Ilustracion.astro';
+import type { NombreIlustracion } from '@/design/ilustraciones';
+import Alumno from '@/layouts/Alumno.astro';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id } = Astro.props.alumno;
+const asignaturas = (await getCollection('asignaturas')).sort(
+  (a, b) => a.data.orden - b.data.orden,
+);
+---
+
+<Alumno alumno={id} titulo="Asignaturas" volver={url(`/alumno/${id}/`)}>
+  <h1 slot="barra" class="titulo-barra">
+    Asignaturas
+  </h1>
+  <ul role="list" class="asignaturas">
+    {asignaturas.map(({ id: asig, data }) => (
+      <li>
+        <a
+          class="pegatina asignatura"
+          href={url(`/alumno/${id}/asignaturas/${asig}/`)}
+          style={`--c: var(--${data.color})`}
+        >
+          <Ilustracion nombre={asig as NombreIlustracion} class="asignatura__dibujo" />
+          {data.nombre}
+        </a>
+      </li>
+    ))}
+  </ul>
+</Alumno>
+
+<style>
+  .titulo-barra {
+    font-size: clamp(1.35rem, 5vw, var(--t-2xl));
+    min-width: 0;
+  }
+  .asignaturas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
+    gap: var(--e-5);
+  }
+  .asignatura {
+    min-height: 12rem;
+    height: 100%;
+    line-height: 1.15;
+  }
+  .asignatura :global(.asignatura__dibujo) {
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+</style>

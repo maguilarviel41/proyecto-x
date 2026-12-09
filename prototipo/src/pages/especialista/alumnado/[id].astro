@@ -1,0 +1,428 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Materias from '@/components/especialista/Materias.astro';
+import Seguimiento from '@/components/especialista/Seguimiento.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Ilustracion from '@/components/ui/Ilustracion.astro';
+import Nota from '@/components/ui/Nota.astro';
+import { ACCESOS } from '@/content.config';
+import { DIAS, ESPECIALISTA, FRANJAS, NOMBRE_ACCESO, NOMBRE_PERFIL } from '@/config';
+import type { NombreIcono } from '@/design/iconos';
+import type { NombreIlustracion } from '@/design/ilustraciones';
+import Especialista from '@/layouts/Especialista.astro';
+import { minutos } from '@/lib/fechas';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  const alumnado = await getCollection('alumnado');
+  return alumnado.map((alumno) => ({ params: { id: alumno.id }, props: { alumno } }));
+}
+
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { alumno } = Astro.props;
+const { id } = alumno;
+const a = alumno.data;
+
+const [asignaturas, sesiones] = await Promise.all([
+  getCollection('asignaturas'),
+  getCollection('sesiones'),
+]);
+const nombreAsig = new Map(asignaturas.map((x) => [x.id, x.data.nombre]));
+const susSesiones = sesiones.filter((s) => s.data.alumnado.some((r) => r.id === id));
+const conmigo = (dia: number, franja: (typeof FRANJAS)[number]) =>
+  susSesiones.some(
+    (s) =>
+      s.data.dia === dia &&
+      minutos(s.data.inicio) < minutos(franja.fin) &&
+      minutos(s.data.fin) > minutos(franja.inicio),
+  );
+
+const pestanas = [
+  { id: 'materias', texto: 'Materias' },
+  { id: 'seguimiento', texto: 'Seguimiento' },
+  { id: 'horario', texto: 'Horario' },
+  { id: 'acceso', texto: 'Acceso' },
+  { id: 'documentos', texto: 'Documentos' },
+  { id: 'itaca', texto: 'ITACA' },
+  { id: 'observaciones', texto: 'Observaciones' },
+];
+
+const DESCRIPCION_ACCESO: Record<(typeof ACCESOS)[number], { icono: NombreIcono; texto: string }> =
+  {
+    toque: { icono: 'hand-tap', texto: 'Botones grandes, sin arrastrar ni pellizcar.' },
+    pulsador: {
+      icono: 'radio-button',
+      texto:
+        'La pantalla ilumina los botones uno a uno y el alumno pulsa cuando llega al que quiere.',
+    },
+    raton: { icono: 'mouse-simple', texto: 'Como con el dedo, con el puntero bien visible.' },
+    mirada: { icono: 'eye', texto: 'Pendiente de probar con un dispositivo real.' },
+  };
+const formatoFecha = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+---
+
+<Especialista
+  titulo={a.nombre}
+  antetitulo={`Alumnado · ${a.grupo}`}
+  avatar={{ alumno: id, config: a.avatar }}
+>
+  <p slot="subtitulo" class="fila datos">
+    <span class="chip">{a.edad} años</span>
+    <span class="chip">{a.curso}</span>
+    <span class="chip chip--lila">Perfil de apoyo: {NOMBRE_PERFIL[a.perfil]}</span>
+    <span class="chip">Tutoría: {a.tutora}</span>
+  </p>
+  <Fragment slot="acciones">
+    <a class="btn" href={url(`/alumno/${id}/`)}>
+      <Icono nombre="eye" /> Ver como {a.nombre}
+    </a>
+    <button type="button" class="btn btn--primario" data-asignar="" data-alumno={id}>
+      <Icono nombre="plus-bold" /> Asignar recurso
+    </button>
+  </Fragment>
+
+  <px-pestanas class="ficha">
+    <div class="pestanas" role="tablist" aria-label={`Ficha de ${a.nombre}`}>
+      {pestanas.map((p, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`tab-${p.id}`}
+          aria-controls={`panel-${p.id}`}
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+        >
+          {p.texto}
+        </button>
+      ))}
+    </div>
+
+    <section role="tabpanel" id="panel-materias" aria-labelledby="tab-materias" tabindex="0">
+      <p class="intro">
+        Lo que asignes aquí le aparece a {a.nombre} en su tablet, dentro de cada asignatura, bajo
+        «¿Qué vamos a hacer hoy?».
+      </p>
+      <Materias alumno={id} />
+    </section>
+
+    <section
+      role="tabpanel"
+      id="panel-seguimiento"
+      aria-labelledby="tab-seguimiento"
+      tabindex="0"
+      hidden
+    >
+      <p class="intro">
+        Lo que ha terminado {a.nombre} en la app, en el cole o en casa, con sus aciertos.
+      </p>
+      <Seguimiento alumno={id} />
+    </section>
+
+    <section role="tabpanel" id="panel-horario" aria-labelledby="tab-horario" tabindex="0" hidden>
+      <p class="intro">
+        Horario de {a.grupo}. Las franjas marcadas son las que pasa contigo ({ESPECIALISTA.rol}).
+      </p>
+      <div class="tabla-desplazable">
+        <table class="horario">
+          <caption class="oculto-visual">Horario semanal de{a.nombre}</caption>
+          <thead>
+            <tr>
+              <th scope="col">
+                <span class="oculto-visual">Hora</span>
+              </th>
+              {DIAS.map((d) => (
+                <th scope="col">{d}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {FRANJAS.map((franja, f) => (
+              <tr>
+                <th scope="row">{franja.inicio}</th>
+                {a.horario.map((dia, d) => {
+                  const ref = dia[f];
+                  const contigo = conmigo(d + 1, franja);
+                  return (
+                    <td
+                      class:list={[{ contigo }]}
+                      style={ref ? `--c: var(--${ref.id})` : undefined}
+                    >
+                      {ref && (
+                        <span class="clase">
+                          <Ilustracion nombre={ref.id as NombreIlustracion} />
+                          <span>{nombreAsig.get(ref.id)}</span>
+                        </span>
+                      )}
+                      {contigo && <span class="chip chip--sol">Contigo</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-acceso" aria-labelledby="tab-acceso" tabindex="0" hidden>
+      <p class="intro">
+        ¿Cómo toca {a.nombre} la tablet? Cambia toda su pantalla. Pruébalo y después pulsa «Ver como{' '}
+        {a.nombre}».
+      </p>
+      <fieldset class="accesos" data-accesos={id}>
+        <legend class="oculto-visual">Forma de acceso</legend>
+        {ACCESOS.map((acc) => (
+          <label class="acceso">
+            <input type="radio" name="acceso" value={acc} checked={acc === a.acceso} />
+            <span class="acceso__icono">
+              <Icono nombre={DESCRIPCION_ACCESO[acc].icono} />
+            </span>
+            <span>
+              <strong>{NOMBRE_ACCESO[acc]}</strong>
+              <span class="silencio">{DESCRIPCION_ACCESO[acc].texto}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+    </section>
+
+    <section
+      role="tabpanel"
+      id="panel-documentos"
+      aria-labelledby="tab-documentos"
+      tabindex="0"
+      hidden
+    >
+      <div class="aviso aviso--sol">
+        <Icono nombre="shield-check" />
+        <p>
+          Informes y diagnósticos son <strong>datos de salud de menores</strong>. En la versión real
+          se guardarán solo los imprescindibles, en servidores de la UE y con el consentimiento de
+          la familia.
+        </p>
+      </div>
+      <ul role="list" class="documentos">
+        {a.documentos.map((doc) => (
+          <li>
+            <Icono nombre="file-text" />
+            <span>
+              <strong>{doc.titulo}</strong>
+              <span class="silencio">{formatoFecha.format(new Date(doc.fecha))}</span>
+            </span>
+            <button type="button" class="btn btn--s" disabled title="No disponible en la demo">
+              Abrir
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section role="tabpanel" id="panel-itaca" aria-labelledby="tab-itaca" tabindex="0" hidden>
+      <div class="aviso">
+        <Icono nombre="info" />
+        <p>
+          ITACA no permite que otras aplicaciones se conecten. Aquí guardas tus notas para tenerlas
+          junto al resto de la ficha.
+        </p>
+      </div>
+      <Nota clave={`itaca:${id}`} etiqueta="Notas sobre ITACA" />
+    </section>
+
+    <section
+      role="tabpanel"
+      id="panel-observaciones"
+      aria-labelledby="tab-observaciones"
+      tabindex="0"
+      hidden
+    >
+      <Nota
+        clave={id}
+        etiqueta="Observaciones"
+        ayuda="Lo que funciona, lo que no, lo que hay que tener en cuenta. Se guarda solo."
+      />
+    </section>
+  </px-pestanas>
+</Especialista>
+
+<script>
+  import '@/scripts/pestanas';
+  import { cambiar, catalogo, leer } from '@/lib/demo/estado';
+  import type { Acceso } from '@/lib/demo/tipos';
+  import { notificar } from '@/scripts/avisos';
+  import { NOMBRE_ACCESO } from '@/config';
+
+  const grupo = document.querySelector<HTMLFieldSetElement>('[data-accesos]');
+  const alumno = grupo?.dataset['accesos'] ?? '';
+  const radios = grupo?.querySelectorAll<HTMLInputElement>('input[name="acceso"]') ?? [];
+  const actual = leer().accesos[alumno];
+  radios.forEach((r) => {
+    r.checked = r.value === actual;
+    r.addEventListener('change', () => {
+      const acceso = r.value as Acceso;
+      cambiar((e) => {
+        e.accesos[alumno] = acceso;
+      });
+      notificar(`${catalogo().alumnado[alumno]?.nombre}: ${NOMBRE_ACCESO[acceso].toLowerCase()}`);
+    });
+  });
+</script>
+
+<style>
+  .datos {
+    margin-top: var(--e-2);
+  }
+  .ficha {
+    display: grid;
+    gap: var(--e-5);
+  }
+  .ficha .pestanas {
+    justify-self: start;
+    max-width: 100%;
+  }
+  [role='tabpanel'] {
+    display: grid;
+    gap: var(--e-4);
+    align-content: start;
+  }
+  [role='tabpanel']:focus-visible {
+    outline-offset: 6px;
+    border-radius: var(--r-m);
+  }
+  .intro {
+    color: var(--pizarra);
+    max-width: 60ch;
+  }
+  .tabla-desplazable {
+    overflow-x: auto;
+    border: var(--borde);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+  }
+  .horario {
+    width: 100%;
+    min-width: 44rem;
+    border-collapse: collapse;
+    font-size: var(--t-s);
+  }
+  .horario th,
+  .horario td {
+    padding: var(--e-2);
+    border-bottom: var(--borde);
+    text-align: left;
+    vertical-align: top;
+  }
+  .horario thead th {
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    background: var(--papel-2);
+  }
+  .horario tbody th {
+    width: 4.5rem;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    color: var(--pizarra);
+  }
+  .clase {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    font-weight: 700;
+  }
+  .clase :global(svg) {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    padding: 0.2rem;
+    border-radius: 10px;
+    background: var(--c);
+  }
+  td.contigo {
+    background: var(--sol-claro);
+  }
+  td .chip {
+    margin-top: var(--e-1);
+  }
+  .accesos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: var(--e-3);
+    padding: 0;
+    border: 0;
+  }
+  .acceso {
+    display: flex;
+    gap: var(--e-3);
+    align-items: flex-start;
+    padding: var(--e-4);
+    border: 2px solid var(--linea);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+    cursor: pointer;
+  }
+  .acceso:has(input:checked) {
+    border-color: var(--tinta);
+    background: var(--cielo-claro);
+    box-shadow: 0 4px 0 var(--tinta);
+  }
+  .acceso:has(input:focus-visible) {
+    outline: var(--enfoque);
+    outline-offset: 3px;
+  }
+  .acceso input {
+    position: absolute;
+    opacity: 0;
+  }
+  .acceso > span:last-child {
+    display: grid;
+    gap: var(--e-1);
+  }
+  .acceso .silencio {
+    font-size: var(--t-s);
+  }
+  .acceso__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background: var(--sol);
+    border: 2.5px solid var(--tinta);
+  }
+  .acceso__icono :global(svg) {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .documentos {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .documentos li {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--e-3);
+    padding: var(--e-3) var(--e-4);
+    border: var(--borde);
+    border-radius: var(--r-m);
+    background: var(--blanco);
+  }
+  .documentos li > :global(svg) {
+    width: 1.6rem;
+    height: 1.6rem;
+    color: var(--cielo-fuerte);
+  }
+  .documentos li > span {
+    display: grid;
+  }
+  .documentos .silencio {
+    font-size: var(--t-s);
+  }
+</style>

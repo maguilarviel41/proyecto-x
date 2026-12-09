@@ -1,0 +1,11 @@
+---
+import { ilustracion, type NombreIlustracion } from '@/design/ilustraciones';
+
+interface Props {
+  nombre: NombreIlustracion;
+  class?: string;
+}
+const { nombre, class: clase } = Astro.props;
+---
+
+<Fragment set:html={ilustracion(nombre, clase).valor} />

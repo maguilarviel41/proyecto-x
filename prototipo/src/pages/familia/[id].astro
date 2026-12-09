@@ -1,0 +1,160 @@
+---
+/**
+ * Pantalla de la familia: solo lectura. Qué hay para hacer en casa y qué ha hecho su hijo o hija.
+ * Es la "continuidad familia–especialista–tutora" del docx.
+ */
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Seguimiento from '@/components/especialista/Seguimiento.astro';
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Marca from '@/components/ui/Marca.astro';
+import { ESPECIALISTA } from '@/config';
+import Base from '@/layouts/Base.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { paraCasa } from '@/lib/vistas';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id, data: a } = Astro.props.alumno;
+const catalogo = await obtenerCatalogo();
+const inicial = paraCasa(id, catalogo.semilla, catalogo.asignaturas, (r) => catalogo.recursos[r]);
+---
+
+<Base titulo={`Familia de ${a.nombre}`}>
+  <main class="familia">
+    <header class="familia__cabecera">
+      <Marca tamano="s" href={url('/')} />
+      <span class="chip chip--lila">
+        <Icono nombre="eye" /> Solo lectura
+      </span>
+    </header>
+    <section class="familia__hola">
+      <Avatar alumno={id} config={a.avatar} class="familia__avatar" />
+      <div>
+        <p class="silencio">Familia de</p>
+        <h1>{a.nombre}</h1>
+        <p class="silencio">
+          {a.curso} · {a.grupo} · Especialista: {ESPECIALISTA.nombre} ({ESPECIALISTA.rol})
+        </p>
+      </div>
+      <a class="btn btn--sol" href={url(`/alumno/${id}/?lugar=casa`)}>
+        <Icono nombre="play-fill" /> Abrir la app de {a.nombre}
+      </a>
+    </section>
+
+    <div class="familia__rejilla">
+      <section class="tarjeta" aria-labelledby="t-casa">
+        <h2 id="t-casa">Para hacer en casa</h2>
+        <p class="silencio">
+          Lo ha marcado {ESPECIALISTA.nombre}. {a.nombre} lo encuentra en su app.
+        </p>
+        <px-casa data-alumno={id}>
+          <Fragment set:html={inicial.valor} />
+        </px-casa>
+      </section>
+      <section class="tarjeta" aria-labelledby="t-hecho">
+        <h2 id="t-hecho">Lo que ha hecho</h2>
+        <p class="silencio">En el cole y en casa.</p>
+        <Seguimiento alumno={id} vacio="Todavía no ha terminado ninguna actividad." />
+      </section>
+    </div>
+  </main>
+</Base>
+
+<script>
+  import { alCambiar, buscarRecurso, catalogo, leer } from '@/lib/demo/estado';
+  import { paraCasa } from '@/lib/vistas';
+
+  class PxCasa extends HTMLElement {
+    connectedCallback() {
+      this.pintar();
+      alCambiar(() => this.pintar());
+    }
+    pintar() {
+      const alumno = this.dataset['alumno'] ?? '';
+      this.innerHTML = paraCasa(alumno, leer(), catalogo().asignaturas, buscarRecurso).valor;
+    }
+  }
+  if (!customElements.get('px-casa')) customElements.define('px-casa', PxCasa);
+</script>
+
+<style>
+  .familia {
+    display: grid;
+    gap: var(--e-6);
+    width: min(100% - 2rem, 72rem);
+    margin-inline: auto;
+    padding-block: var(--e-5) var(--e-8);
+  }
+  .familia__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .familia__hola {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-5);
+    padding: var(--e-5);
+    border: 3px solid var(--tinta);
+    border-radius: var(--r-xl);
+    background: var(--lila-claro);
+    box-shadow: 0 6px 0 var(--tinta);
+  }
+  .familia__hola > div {
+    flex: 1;
+  }
+  .familia__hola :global(.familia__avatar) {
+    width: 7rem;
+    border: var(--trazo);
+    border-radius: 50%;
+  }
+  .familia__rejilla {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: var(--e-5);
+    align-items: start;
+  }
+  .familia__rejilla > .tarjeta {
+    display: grid;
+    gap: var(--e-3);
+  }
+  px-casa {
+    display: block;
+  }
+  px-casa :global(.casa) {
+    display: grid;
+    gap: var(--e-2);
+  }
+  px-casa :global(.casa li) {
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+    padding: var(--e-3);
+    border-radius: var(--r-m);
+    background: var(--sol-claro);
+  }
+  px-casa :global(.casa li > svg) {
+    width: 1.6rem;
+    height: 1.6rem;
+    flex: none;
+  }
+  px-casa :global(.casa li > span) {
+    display: grid;
+  }
+  @media (width < 60rem) {
+    .familia__rejilla {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

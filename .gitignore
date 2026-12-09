@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+!.env.example
+.toolchain/
+
+# Resultados de Playwright
+test-results/
+playwright-report/
+
+# Material original de Blanca y Silvia (audio con sus voces, docx, Canva): solo en local.
+# El repo es público; no se sube sin su permiso.
+/referencias/

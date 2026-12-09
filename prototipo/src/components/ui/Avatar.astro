@@ -1,0 +1,48 @@
+---
+/**
+ * Avatar de un alumno que se actualiza solo: si Lola cambia su avatar en "Crea tu avatar",
+ * cambia también en la ficha, en la lista de alumnado y en la pantalla de la familia.
+ */
+import type { ConfigAvatar } from '@/design/avatar';
+import { avatarEnMarco } from '@/lib/vistas';
+
+interface Props {
+  alumno: string;
+  config: ConfigAvatar;
+  /** Texto alternativo. Sin él, decorativo (cuando el nombre ya está al lado). */
+  etiqueta?: string;
+  class?: string;
+}
+const { alumno, config, etiqueta, class: clase } = Astro.props;
+---
+
+<px-avatar class={clase} data-alumno={alumno} data-etiqueta={etiqueta}>
+  <Fragment set:html={avatarEnMarco(config, etiqueta).valor} />
+</px-avatar>
+
+<script>
+  import { alCambiar, leer } from '@/lib/demo/estado';
+  import { avatarEnMarco } from '@/lib/vistas';
+
+  class PxAvatar extends HTMLElement {
+    #soltar?: () => void;
+    connectedCallback() {
+      this.pintar();
+      this.#soltar = alCambiar(() => this.pintar());
+    }
+    disconnectedCallback() {
+      this.#soltar?.();
+    }
+    pintar() {
+      const config = leer().avatares[this.dataset['alumno'] ?? ''];
+      if (config) this.innerHTML = avatarEnMarco(config, this.dataset['etiqueta']).valor;
+    }
+  }
+  if (!customElements.get('px-avatar')) customElements.define('px-avatar', PxAvatar);
+</script>
+
+<style>
+  px-avatar {
+    display: block;
+  }
+</style>

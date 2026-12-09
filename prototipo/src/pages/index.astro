@@ -1,0 +1,169 @@
+---
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Marca from '@/components/ui/Marca.astro';
+import { ESPECIALISTA, MARCA } from '@/config';
+import Base from '@/layouts/Base.astro';
+import { getEntry } from 'astro:content';
+import { url } from '@/lib/rutas';
+
+const lola = await getEntry('alumnado', 'lola');
+if (!lola) throw new Error('Falta Lola en src/content/alumnado.json');
+---
+
+<Base titulo="Entrar">
+  <main class="entrada">
+    <header class="entrada__cabecera">
+      <Marca tamano="l" />
+      <p class="entrada__lema">{MARCA.lema}</p>
+    </header>
+
+    <section class="entrada__perfiles" aria-labelledby="quien">
+      <h1 id="quien">¿Quién va a usar la tablet?</h1>
+      <ul role="list" class="perfiles">
+        <li>
+          <a class="pegatina perfil" href={url('/especialista/')} style="--c: var(--cielo)">
+            <span class="perfil__dibujo perfil__dibujo--inicial" aria-hidden="true">
+              {ESPECIALISTA.nombre.charAt(0)}
+            </span>
+            <span class="perfil__nombre">Especialista</span>
+            <span class="perfil__detalle">
+              {ESPECIALISTA.nombre} · {ESPECIALISTA.rol}
+            </span>
+          </a>
+        </li>
+        <li>
+          <a class="pegatina perfil" href={url('/alumno/')} style="--c: var(--sol)">
+            <Avatar alumno="lola" config={lola.data.avatar} class="perfil__dibujo" />
+            <span class="perfil__nombre">Alumnado</span>
+            <span class="perfil__detalle">Con su contraseña de dibujos</span>
+          </a>
+        </li>
+        <li>
+          <a class="pegatina perfil" href={url('/familia/')} style="--c: var(--lila)">
+            <span class="perfil__dibujo perfil__dibujo--icono">
+              <Icono nombre="house-line" />
+            </span>
+            <span class="perfil__nombre">Familia</span>
+            <span class="perfil__detalle">Solo para mirar</span>
+          </a>
+        </li>
+        <li>
+          <div class="perfil perfil--pendiente">
+            <span class="perfil__dibujo perfil__dibujo--icono">
+              <Icono nombre="chalkboard-teacher" />
+            </span>
+            <span class="perfil__nombre">Tutora</span>
+            <span class="perfil__detalle">Por definir con Blanca y Silvia</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <footer class="entrada__pie">
+      <p>
+        <strong>Prototipo · diciembre de 2026.</strong> Datos ficticios. Lo que hagas se guarda solo
+        en este navegador.
+      </p>
+    </footer>
+  </main>
+</Base>
+
+<style>
+  .entrada {
+    display: grid;
+    align-content: center;
+    gap: var(--e-7);
+    min-height: 100dvh;
+    width: min(100% - 2rem, 68rem);
+    margin-inline: auto;
+    padding-block: var(--e-7);
+  }
+  .entrada__cabecera {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-3);
+    text-align: center;
+  }
+  .entrada__lema {
+    max-width: 28rem;
+    color: var(--pizarra);
+    font-size: var(--t-l);
+  }
+  .entrada__perfiles {
+    display: grid;
+    gap: var(--e-5);
+  }
+  .entrada__perfiles h1 {
+    font-size: var(--t-2xl);
+    text-align: center;
+  }
+  .perfiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--e-5);
+  }
+  .perfil {
+    height: 100%;
+    min-height: 16rem;
+    gap: var(--e-2);
+  }
+  .perfil__dibujo,
+  .perfil :global(.perfil__dibujo) {
+    width: 6.5rem;
+    height: 6.5rem;
+    margin-bottom: var(--e-2);
+    border: var(--trazo);
+    border-radius: 50%;
+    background: var(--blanco);
+    overflow: hidden;
+  }
+  .perfil__dibujo--inicial {
+    display: grid;
+    place-items: center;
+    background: var(--sol);
+    font-size: 3rem;
+  }
+  .perfil__dibujo--icono {
+    display: grid;
+    place-items: center;
+  }
+  .perfil__dibujo--icono :global(svg) {
+    width: 3.25rem;
+    height: 3.25rem;
+  }
+  .perfil__nombre {
+    font-size: var(--t-xl);
+  }
+  .perfil__detalle {
+    font-family: var(--f-texto);
+    font-weight: 700;
+    font-size: var(--t-s);
+    color: var(--tinta);
+  }
+  .perfil--pendiente .perfil__detalle {
+    color: var(--pizarra);
+  }
+  .perfil--pendiente {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--e-4);
+    border: 3px dashed var(--linea-fuerte);
+    border-radius: var(--r-l);
+    color: var(--pizarra-suave);
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    text-align: center;
+  }
+  .perfil--pendiente .perfil__dibujo {
+    border-color: var(--linea-fuerte);
+    background: transparent;
+  }
+  .entrada__pie {
+    color: var(--pizarra-suave);
+    font-size: var(--t-s);
+    text-align: center;
+  }
+</style>

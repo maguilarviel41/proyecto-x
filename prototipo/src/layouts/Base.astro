@@ -1,0 +1,49 @@
+---
+/**
+ * Esqueleto de todas las páginas: cabecera HTML, fuentes, estilos globales, catálogo de la demo
+ * para el navegador y la barra del prototipo.
+ */
+import '@fontsource-variable/nunito';
+import '@fontsource-variable/atkinson-hyperlegible-next';
+import '@/design/tokens.css';
+import '@/design/base.css';
+import '@/design/vistas.css';
+
+import BarraPrototipo from '@/components/ui/BarraPrototipo.astro';
+import { MARCA } from '@/config';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { url } from '@/lib/rutas';
+
+interface Props {
+  titulo: string;
+  descripcion?: string;
+  /** Atributos para el <body> (p. ej. data-perfil en la vista del alumno). */
+  cuerpo?: Record<string, string>;
+}
+const { titulo, descripcion = MARCA.lema, cuerpo = {} } = Astro.props;
+const catalogo = await obtenerCatalogo();
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={descripcion} />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#fffaf0" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <title>{`${titulo} · ${MARCA.nombre}`}</title>
+  </head>
+  <body {...cuerpo}>
+    <slot />
+    <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+    <BarraPrototipo />
+    <script
+      is:inline
+      type="application/json"
+      id="catalogo-demo"
+      set:html={JSON.stringify(catalogo).replaceAll('<', '\\u003c')}
+    />
+  </body>
+</html>

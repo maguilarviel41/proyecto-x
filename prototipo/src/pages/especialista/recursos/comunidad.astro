@@ -1,0 +1,257 @@
+---
+import Filtros from '@/components/especialista/Filtros.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Especialista from '@/layouts/Especialista.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { estrellas, ICONO_TIPO, tarjetaRecurso } from '@/lib/vistas';
+import { url } from '@/lib/rutas';
+
+const { recursos, asignaturas } = await obtenerCatalogo();
+const comunidad = Object.values(recursos).filter((r) => r.origen === 'comunidad');
+const recomendados = [...comunidad]
+  .sort((a, b) => (b.valoracion ?? 0) - (a.valoracion ?? 0))
+  .slice(0, 3);
+const categorias = [...new Set(comunidad.map((r) => r.categoria))].sort((a, b) =>
+  a.localeCompare(b, 'es'),
+);
+---
+
+<Especialista titulo="Comunidad de recursos" antetitulo="Recursos">
+  <p slot="subtitulo" class="intro">
+    Lo que crean y comparten otras especialistas. Valóralo, guárdalo o asígnalo.
+  </p>
+  <button slot="acciones" type="button" class="btn btn--sol" data-abrir-subir>
+    <Icono nombre="upload-simple" /> ¡Anímate y sube tus creaciones!
+  </button>
+
+  <section aria-labelledby="t-recomendados" class="recomendados">
+    <h2 id="t-recomendados">Recomendados para ti</h2>
+    <ul role="list" class="carrusel">
+      {recomendados.map((r) => {
+        const a = asignaturas[r.asignatura];
+        return (
+          <li>
+            <a
+              class="destacado"
+              href={url(`/especialista/recursos/vista/?recurso=${r.id}`)}
+              style={a ? `--c: var(--${a.color}); --cs: var(--${a.color}-sombra)` : undefined}
+            >
+              <span class="destacado__icono">
+                <Icono nombre={ICONO_TIPO[r.tipo]} />
+              </span>
+              <span class="destacado__texto">
+                <span class="chip">{r.categoria}</span>
+                <strong>{r.titulo}</strong>
+                <span class="silencio">{r.autora}</span>
+                {r.valoracion && <Fragment set:html={estrellas(r.valoracion, r.votos).valor} />}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  <section aria-labelledby="t-tuyos" class="tuyos" data-tuyos hidden>
+    <h2 id="t-tuyos">Tus aportaciones</h2>
+    <div class="recursos-rejilla" data-lista-tuyos></div>
+  </section>
+
+  <section aria-labelledby="t-todos" class="todos">
+    <h2 id="t-todos">Todo lo compartido</h2>
+    <Filtros asignaturas={Object.values(asignaturas)} categorias={categorias} />
+    <div class="recursos-rejilla" data-filtrable>
+      {comunidad.map((r) => (
+        <Fragment set:html={tarjetaRecurso(r, asignaturas[r.asignatura]).valor} />
+      ))}
+    </div>
+    <p class="vacio" data-sin-resultados hidden>
+      Nada con esos filtros.
+    </p>
+  </section>
+
+  <dialog class="dialogo" id="dialogo-subir" aria-labelledby="ds-titulo">
+    <form method="dialog" class="dialogo__cuerpo">
+      <h2 id="ds-titulo">Subir a la comunidad</h2>
+      <label class="campo">
+        <span>Título</span>
+        <input class="control" name="titulo" required placeholder="Según el aspecto que trabaja" />
+      </label>
+      <div class="dos">
+        <label class="campo">
+          <span>Asignatura</span>
+          <select class="control" name="asignatura">
+            {Object.values(asignaturas).map((a) => (
+              <option value={a.id}>{a.nombre}</option>
+            ))}
+          </select>
+        </label>
+        <label class="campo">
+          <span>Qué trabaja</span>
+          <input class="control" name="categoria" required placeholder="Restas, emociones…" />
+        </label>
+      </div>
+      <label class="campo">
+        <span>Para qué sirve</span>
+        <textarea
+          class="control"
+          name="descripcion"
+          rows="3"
+          required
+          placeholder="Una o dos frases"
+        ></textarea>
+      </label>
+      <label class="campo">
+        <span>Archivo</span>
+        <input class="control" type="file" name="archivo" />
+      </label>
+      <p class="aviso aviso--sol">
+        <Icono nombre="warning" />
+        <span>Sin fotos ni datos de alumnos reales, y solo con imágenes que puedas compartir.</span>
+      </p>
+      <div class="dialogo__pie">
+        <button class="btn" value="cancelar" formnovalidate>
+          Cancelar
+        </button>
+        <button class="btn btn--primario" value="ok">
+          <Icono nombre="upload-simple" /> Compartir
+        </button>
+      </div>
+    </form>
+  </dialog>
+</Especialista>
+
+<script>
+  import { alCambiar, cambiar, catalogo, leer, nuevoId } from '@/lib/demo/estado';
+  import { tarjetaRecurso } from '@/lib/vistas';
+  import { activarFiltro } from '@/scripts/filtro-recursos';
+  import { notificar } from '@/scripts/avisos';
+  import { ESPECIALISTA } from '@/config';
+
+  activarFiltro();
+
+  const seccion = document.querySelector<HTMLElement>('[data-tuyos]');
+  const lista = document.querySelector<HTMLElement>('[data-lista-tuyos]');
+  const pintarTuyos = () => {
+    const tuyos = leer().creados.filter((r) => r.compartido);
+    if (!seccion || !lista) return;
+    seccion.hidden = !tuyos.length;
+    lista.innerHTML = tuyos
+      .map((r) => tarjetaRecurso(r, catalogo().asignaturas[r.asignatura]).valor)
+      .join('');
+  };
+  pintarTuyos();
+  alCambiar(pintarTuyos);
+
+  const dialogo = document.getElementById('dialogo-subir') as HTMLDialogElement | null;
+  const form = dialogo?.querySelector('form');
+  document.querySelector('[data-abrir-subir]')?.addEventListener('click', () => {
+    form?.reset();
+    dialogo?.showModal();
+  });
+  dialogo?.addEventListener('close', () => {
+    if (dialogo.returnValue !== 'ok' || !form) return;
+    const datos = new FormData(form);
+    const texto = (n: string) => String(datos.get(n) ?? '').trim();
+    cambiar((e) => {
+      e.creados.push({
+        id: nuevoId('propio'),
+        titulo: texto('titulo'),
+        descripcion: texto('descripcion'),
+        origen: 'propio',
+        autora: `${ESPECIALISTA.nombre} · ${ESPECIALISTA.rol}`,
+        tipo: 'ficha',
+        asignatura: texto('asignatura'),
+        categoria: texto('categoria'),
+        perfiles: ['motriz', 'tea'],
+        idioma: 'es',
+        compartido: true,
+      });
+    });
+    notificar('Compartido. En la demo solo lo ves tú.');
+  });
+</script>
+
+<style>
+  .intro {
+    color: var(--pizarra);
+  }
+  section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--e-4);
+  }
+  section[hidden] {
+    display: none;
+  }
+  .carrusel {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(min(85%, 19rem), 1fr);
+    gap: var(--e-4);
+    overflow-x: auto;
+    padding-bottom: var(--e-2);
+    scroll-snap-type: x mandatory;
+  }
+  .carrusel > li {
+    scroll-snap-align: start;
+  }
+  .destacado {
+    display: flex;
+    gap: var(--e-4);
+    align-items: center;
+    height: 100%;
+    padding: var(--e-5);
+    border: 3px solid var(--tinta);
+    border-radius: var(--r-xl);
+    background: var(--c);
+    color: var(--tinta);
+    text-decoration: none;
+    box-shadow: 0 6px 0 var(--tinta);
+    transition: transform var(--dur) var(--ease);
+  }
+  .destacado:hover {
+    transform: translateY(-3px);
+  }
+  .destacado__icono {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 4.5rem;
+    height: 4.5rem;
+    border: 3px solid var(--tinta);
+    border-radius: 20px;
+    background: var(--blanco);
+  }
+  .destacado__icono :global(svg) {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .destacado__texto {
+    display: grid;
+    gap: var(--e-1);
+    justify-items: start;
+  }
+  .destacado__texto strong {
+    font-family: var(--f-titulo);
+    font-size: var(--t-l);
+    line-height: 1.15;
+  }
+  .destacado__texto .silencio {
+    color: var(--tinta);
+    font-size: var(--t-s);
+  }
+  .destacado :global(.chip) {
+    background: rgb(255 255 255 / 0.7);
+    color: var(--tinta);
+  }
+  .destacado :global(.estrellas),
+  .destacado :global(.estrellas .silencio) {
+    color: var(--tinta);
+  }
+  .dos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--e-3);
+  }
+</style>

@@ -1,0 +1,166 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Ilustracion from '@/components/ui/Ilustracion.astro';
+import { DIAS, ESPECIALISTA, FRANJAS, PATIO } from '@/config';
+import type { NombreIlustracion } from '@/design/ilustraciones';
+import Alumno from '@/layouts/Alumno.astro';
+import { diaLectivo, minutos } from '@/lib/fechas';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id, data: a } = Astro.props.alumno;
+const [asignaturas, sesiones] = await Promise.all([
+  getCollection('asignaturas'),
+  getCollection('sesiones'),
+]);
+const porId = new Map(asignaturas.map((x) => [x.id, x.data]));
+const { dia, esHoy } = diaLectivo();
+const clases = a.horario[dia - 1] ?? [];
+const conmigo = (inicio: string, fin: string) =>
+  sesiones.some(
+    (s) =>
+      s.data.dia === dia &&
+      s.data.alumnado.some((r) => r.id === id) &&
+      minutos(s.data.inicio) < minutos(fin) &&
+      minutos(s.data.fin) > minutos(inicio),
+  );
+
+type Tramo = { inicio: string; fin: string; asig?: string | undefined; patio?: boolean };
+const tramos: Tramo[] = [];
+FRANJAS.forEach((f, i) => {
+  if (f.inicio === PATIO.fin) tramos.push({ ...PATIO, patio: true });
+  tramos.push({ ...f, asig: clases[i]?.id });
+});
+---
+
+<Alumno alumno={id} titulo="Agenda" volver={url(`/alumno/${id}/`)}>
+  <h1 slot="barra" class="titulo-barra">
+    {esHoy ? 'Hoy' : DIAS[dia - 1]}
+  </h1>
+  <ol role="list" class="agenda" data-agenda={esHoy ? '' : undefined}>
+    {tramos.map((t) => {
+      const asig = t.asig ? porId.get(t.asig) : undefined;
+      return (
+        <li
+          class:list={['tramo', { 'tramo--patio': t.patio }]}
+          data-inicio={t.inicio}
+          data-fin={t.fin}
+          style={asig ? `--c: var(--${asig.color})` : undefined}
+        >
+          <span class="tramo__hora">{t.inicio}</span>
+          <span class="tramo__dibujo">
+            {t.asig ? (
+              <Ilustracion nombre={t.asig as NombreIlustracion} />
+            ) : (
+              <Ilustracion nombre="ef" />
+            )}
+          </span>
+          <span class="tramo__texto">
+            <strong>{t.patio ? 'Patio' : asig?.nombre}</strong>
+            {!t.patio && conmigo(t.inicio, t.fin) && (
+              <span class="chip chip--sol">Con {ESPECIALISTA.nombre}</span>
+            )}
+          </span>
+          <span class="tramo__estado" data-estado></span>
+        </li>
+      );
+    })}
+  </ol>
+</Alumno>
+
+<script>
+  // Marca lo que ya ha pasado y lo que toca ahora (TEACCH: qué hago ahora y qué viene después).
+  const lista = document.querySelector<HTMLElement>('[data-agenda]');
+  if (lista) {
+    const ahora = new Date();
+    const min = ahora.getHours() * 60 + ahora.getMinutes();
+    const aMin = (h: string) => {
+      const [hh = 0, mm = 0] = h.split(':').map(Number);
+      return hh * 60 + mm;
+    };
+    lista.querySelectorAll<HTMLElement>('.tramo').forEach((t) => {
+      const inicio = aMin(t.dataset['inicio'] ?? '');
+      const fin = aMin(t.dataset['fin'] ?? '');
+      const estado = t.querySelector<HTMLElement>('[data-estado]');
+      if (min >= fin) {
+        t.classList.add('tramo--pasado');
+        if (estado) estado.textContent = '✓ Hecho';
+      } else if (min >= inicio) {
+        t.classList.add('tramo--ahora');
+        t.setAttribute('aria-current', 'time');
+        if (estado) estado.textContent = 'Ahora';
+      }
+    });
+  }
+</script>
+
+<style>
+  .titulo-barra {
+    font-size: clamp(1.35rem, 5vw, var(--t-2xl));
+    min-width: 0;
+  }
+  .agenda {
+    display: grid;
+    gap: var(--e-3);
+    width: min(100%, 40rem);
+    justify-self: center;
+  }
+  .tramo {
+    display: grid;
+    grid-template-columns: 4rem auto 1fr auto;
+    align-items: center;
+    gap: var(--e-4);
+    padding: var(--e-3) var(--e-4);
+    border: var(--trazo);
+    border-radius: var(--r-l);
+    background: var(--c, var(--blanco));
+    box-shadow: 0 5px 0 var(--tinta);
+  }
+  .tramo--patio {
+    --c: var(--papel-2);
+    border-style: dashed;
+    box-shadow: none;
+  }
+  .tramo--pasado {
+    --c: var(--papel-2);
+    box-shadow: none;
+  }
+  .tramo--pasado .tramo__dibujo {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
+  .tramo--ahora {
+    outline: 6px solid var(--sol);
+    outline-offset: 4px;
+    transform: scale(1.03);
+  }
+  .tramo__hora {
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    font-size: var(--t-l);
+  }
+  .tramo__dibujo :global(svg) {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+  .tramo__texto {
+    display: grid;
+    justify-items: start;
+    gap: var(--e-1);
+    font-family: var(--f-titulo);
+    font-size: var(--t-xl);
+  }
+  .tramo__estado {
+    font-family: var(--f-titulo);
+    font-weight: 900;
+  }
+</style>

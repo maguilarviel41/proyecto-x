@@ -1,0 +1,350 @@
+/* Estilos de las vistas de src/lib/vistas.ts. Son globales porque ese HTML lo genera TypeScript
+   (en el servidor y en el navegador) y no lleva los atributos de ámbito de Astro. */
+@layer componentes {
+  /* ── Tarjeta de recurso ─────────────────────────────────── */
+  .recursos-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--e-4);
+  }
+  .recurso {
+    --c: var(--cielo);
+    --cs: var(--cielo-fuerte);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: var(--borde);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+    box-shadow: var(--sombra-suave);
+    transition: transform var(--dur) var(--ease);
+  }
+  .recurso:hover {
+    transform: translateY(-2px);
+  }
+  .recurso[hidden] {
+    display: none;
+  }
+  .recurso__portada {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 7.5rem;
+    background:
+      radial-gradient(circle at 1px 1px, rgb(30 43 58 / 0.13) 1.5px, transparent 0) 0 0 / 14px 14px,
+      var(--c);
+    color: var(--tinta);
+    border-bottom: var(--borde);
+  }
+  .recurso__portada > svg {
+    width: 3.25rem;
+    height: 3.25rem;
+    padding: 0.6rem;
+    border: 3px solid var(--tinta);
+    border-radius: 18px;
+    background: var(--blanco);
+    box-shadow: 0 4px 0 var(--tinta);
+    box-sizing: content-box;
+  }
+  .recurso__jugable {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--tinta);
+    color: var(--blanco);
+  }
+  .recurso__jugable svg {
+    width: 1rem;
+    height: 1rem;
+  }
+  .recurso__cuerpo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--e-2);
+    padding: var(--e-4);
+  }
+  .recurso__titulo {
+    font-size: var(--t-m);
+  }
+  .recurso__titulo a {
+    color: inherit;
+    text-decoration: none;
+  }
+  .recurso__titulo a:hover {
+    text-decoration: underline;
+  }
+  .recurso__desc {
+    color: var(--pizarra-suave);
+    font-size: var(--t-s);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .recurso__autora {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--e-2);
+    font-size: var(--t-xs);
+    color: var(--pizarra);
+    font-weight: 700;
+  }
+  .recurso__acciones {
+    display: flex;
+    gap: var(--e-2);
+    margin-top: auto;
+    padding-top: var(--e-2);
+  }
+
+  /* ── Seguimiento ─────────────────────────────────────────── */
+  .registros {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .registro {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto;
+    align-items: center;
+    gap: var(--e-3);
+    padding: var(--e-3) var(--e-4);
+    border: var(--borde);
+    border-radius: var(--r-m);
+    background: var(--blanco);
+  }
+  .registro__icono,
+  .asignada__icono {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 12px;
+    background: var(--cielo-claro);
+    color: var(--cielo-hondo);
+  }
+  .registro__icono svg,
+  .asignada__icono svg {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+  .registro__texto {
+    display: grid;
+    font-size: var(--t-s);
+    line-height: 1.3;
+  }
+  .registro__nota {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    font-family: var(--f-titulo);
+    font-weight: 800;
+    font-size: var(--t-s);
+  }
+  .medidor {
+    width: 4rem;
+    height: 0.5rem;
+    border-radius: var(--r-total);
+    background: var(--papel-2);
+    overflow: hidden;
+  }
+  .medidor > span {
+    display: block;
+    width: var(--pct);
+    height: 100%;
+    border-radius: inherit;
+    background: var(--exito);
+  }
+  @media (width < 40rem) {
+    .registro {
+      grid-template-columns: auto 1fr;
+    }
+    .registro__nota,
+    .registro .chip {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
+
+  /* ── Materias de la ficha ───────────────────────────────── */
+  .materias {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--e-4);
+  }
+  .materia {
+    display: flex;
+    flex-direction: column;
+    gap: var(--e-3);
+    padding: var(--e-4);
+    border: var(--borde);
+    border-top: 6px solid var(--cs);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+  }
+  .materia__cabecera {
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+  }
+  .materia__cabecera h3 {
+    flex: 1;
+    font-size: var(--t-m);
+  }
+  .materia__dibujo {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0.3rem;
+    border-radius: 14px;
+    background: var(--c);
+  }
+  .materia__lista {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .materia__anadir {
+    align-self: flex-start;
+    margin-top: auto;
+  }
+  .asignada {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--e-3);
+    padding: var(--e-2);
+    border-radius: var(--r-m);
+    background: var(--papel);
+  }
+  .asignada__texto {
+    display: grid;
+    gap: var(--e-1);
+    font-size: var(--t-s);
+    font-weight: 700;
+  }
+  .asignada__texto a {
+    color: var(--tinta);
+  }
+
+  /* ── Avatar ──────────────────────────────────────────────── */
+  .marco-avatar {
+    display: block;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--cielo-claro);
+  }
+  .marco-avatar svg {
+    width: 100%;
+    height: 100%;
+    transform: translateY(6%);
+  }
+
+  /* ── Tareas del alumno ───────────────────────────────────── */
+  .hoy {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    gap: var(--e-5);
+  }
+  .tarea {
+    position: relative;
+    min-height: 13rem;
+    --c: var(--blanco);
+  }
+  .tarea__icono {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border: var(--trazo);
+    border-radius: 50%;
+    background: var(--cs, var(--sol));
+    color: var(--tinta);
+  }
+  .tarea__icono svg {
+    width: 2.6rem;
+    height: 2.6rem;
+  }
+  .tarea__titulo {
+    font-size: var(--t-l);
+    line-height: 1.2;
+  }
+  .tarea__apartado {
+    font-size: var(--t-s);
+    font-weight: 700;
+    color: var(--pizarra);
+  }
+  .tarea__hecha {
+    position: absolute;
+    top: -0.9rem;
+    right: -0.9rem;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    border: var(--trazo);
+    border-radius: 50%;
+    background: #7fd69a;
+  }
+  .tarea__hecha svg {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .hoy-vacio {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-4);
+    padding: var(--e-7) var(--e-4);
+    font-family: var(--f-titulo);
+    font-weight: 800;
+    font-size: var(--t-xl);
+    color: var(--pizarra);
+    text-align: center;
+  }
+  .hoy-vacio svg {
+    width: 7rem;
+    height: 7rem;
+    opacity: 0.7;
+  }
+
+  /* ── Avisos flotantes ───────────────────────────────────── */
+  .avisos {
+    position: fixed;
+    z-index: 50;
+    inset: auto 0 1.25rem;
+    display: grid;
+    justify-items: center;
+    gap: var(--e-2);
+    pointer-events: none;
+  }
+  .avisos > p {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    padding: 0.7rem 1.1rem;
+    border-radius: var(--r-total);
+    background: var(--tinta);
+    color: var(--blanco);
+    font-weight: 700;
+    box-shadow: var(--sombra-flotante);
+    animation: aviso-entra 260ms var(--rebote);
+  }
+  .avisos > p svg {
+    width: 1.3rem;
+    height: 1.3rem;
+    color: #7fd69a;
+  }
+  @keyframes aviso-entra {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+  }
+}

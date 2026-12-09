@@ -1,0 +1,57 @@
+---
+/** Área de texto que se guarda sola en el estado de la demo (observaciones, notas de ITACA…). */
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+
+interface Props {
+  clave: string;
+  etiqueta: string;
+  ayuda?: string;
+}
+const { clave, etiqueta, ayuda } = Astro.props;
+const { semilla } = await obtenerCatalogo();
+const id = `nota-${clave.replace(/[^a-z0-9]/gi, '-')}`;
+---
+
+<px-nota data-clave={clave} class="campo">
+  <label for={id}>{etiqueta}</label>
+  {ayuda && <p class="silencio">{ayuda}</p>}
+  <textarea id={id} class="control" rows="6">{semilla.observaciones[clave] ?? ''}</textarea>
+  <span class="nota__estado silencio" aria-live="polite"></span>
+</px-nota>
+
+<script>
+  import { cambiar, leer } from '@/lib/demo/estado';
+
+  class PxNota extends HTMLElement {
+    connectedCallback() {
+      const clave = this.dataset['clave'] ?? '';
+      const area = this.querySelector('textarea');
+      const estado = this.querySelector<HTMLElement>('.nota__estado');
+      if (!area || !estado) return;
+      area.value = leer().observaciones[clave] ?? '';
+      let espera: ReturnType<typeof setTimeout> | undefined;
+      area.addEventListener('input', () => {
+        estado.textContent = '';
+        clearTimeout(espera);
+        espera = setTimeout(() => {
+          cambiar((e) => {
+            e.observaciones[clave] = area.value;
+          });
+          estado.textContent = 'Guardado';
+        }, 500);
+      });
+    }
+  }
+  if (!customElements.get('px-nota')) customElements.define('px-nota', PxNota);
+</script>
+
+<style>
+  px-nota label {
+    font-family: var(--f-titulo);
+    font-weight: 800;
+  }
+  .nota__estado {
+    min-height: 1.4em;
+    font-size: var(--t-xs);
+  }
+</style>

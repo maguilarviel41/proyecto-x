@@ -1,0 +1,63 @@
+---
+import { getCollection } from 'astro:content';
+
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Base from '@/layouts/Base.astro';
+import { url } from '@/lib/rutas';
+
+const alumnado = (await getCollection('alumnado')).sort((a, b) =>
+  a.data.nombre.localeCompare(b.data.nombre, 'es'),
+);
+---
+
+<Base titulo="Familia">
+  <main class="familias">
+    <a class="btn btn--fantasma" href={url('/')}>
+      <Icono nombre="arrow-left" /> Cambiar de perfil
+    </a>
+    <h1>¿De quién eres familia?</h1>
+    <p class="silencio">
+      En la app real, cada familia entra con la invitación que le envía la especialista.
+    </p>
+    <ul role="list" class="lista">
+      {alumnado.map(({ id, data: a }) => (
+        <li>
+          <a class="pegatina hijo" href={url(`/familia/${id}/`)} style="--c: var(--lila-claro)">
+            <Avatar alumno={id} config={a.avatar} class="hijo__avatar" />
+            {a.nombre}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>
+
+<style>
+  .familias {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-5);
+    width: min(100% - 2rem, 56rem);
+    margin-inline: auto;
+    padding-block: var(--e-6);
+    text-align: center;
+  }
+  .familias > .btn {
+    justify-self: start;
+  }
+  .lista {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--e-4);
+    width: 100%;
+  }
+  .hijo {
+    font-size: var(--t-xl);
+  }
+  .hijo :global(.hijo__avatar) {
+    width: 6.5rem;
+    border: var(--trazo);
+    border-radius: 50%;
+  }
+</style>

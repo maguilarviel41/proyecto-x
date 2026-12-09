@@ -1,0 +1,162 @@
+---
+/** Vista previa de un recurso (?recurso=id): la ficha a la izquierda y, en una tablet, cómo lo ve el alumno. */
+import Reproductor from '@/components/alumno/Reproductor.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Especialista from '@/layouts/Especialista.astro';
+import { url } from '@/lib/rutas';
+---
+
+<Especialista titulo="Vista previa" antetitulo="Recursos">
+  <a slot="acciones" class="btn" href={url('/especialista/recursos/')}>
+    <Icono nombre="arrow-left" /> Volver a recursos
+  </a>
+  <div class="vista">
+    <aside class="tarjeta ficha-recurso" data-ficha aria-live="polite"></aside>
+    <div class="tablet" aria-label="Así lo ve el alumno en la tablet" role="region">
+      <div class="tablet__pantalla">
+        <Reproductor volver={url('/especialista/recursos/')} vistaPrevia />
+      </div>
+    </div>
+  </div>
+</Especialista>
+
+<script>
+  import { NOMBRE_TIPO_RECURSO } from '@/config';
+  import { icono } from '@/design/icono';
+  import { alCambiar, buscarRecurso, cambiar, catalogo, leer } from '@/lib/demo/estado';
+  import { html } from '@/lib/html';
+  import { estrellas } from '@/lib/vistas';
+  import { notificar } from '@/scripts/avisos';
+
+  const id = new URLSearchParams(location.search).get('recurso') ?? '';
+  const ficha = document.querySelector<HTMLElement>('[data-ficha]');
+
+  const pintar = () => {
+    const r = buscarRecurso(id);
+    if (!ficha) return;
+    if (!r) {
+      ficha.innerHTML = '<p>No encuentro este recurso.</p>';
+      return;
+    }
+    const asig = catalogo().asignaturas[r.asignatura];
+    const mia = leer().valoraciones[r.id] ?? 0;
+    ficha.innerHTML = html`
+      <div class="fila">
+        <span class="chip">${asig?.nombre}</span>
+        <span class="chip chip--lila">${NOMBRE_TIPO_RECURSO[r.tipo]}</span>
+        <span class="chip chip--cielo">${r.categoria}</span>
+      </div>
+      <h2>${r.titulo}</h2>
+      <p>${r.descripcion}</p>
+      ${r.autora ? html`<p class="silencio"><strong>${r.autora}</strong></p>` : ''}
+      ${r.valoracion ? estrellas(r.valoracion, r.votos) : ''}
+      ${
+        r.origen === 'comunidad'
+          ? html`<fieldset class="valorar">
+              <legend>Tu valoración</legend>
+              ${[1, 2, 3, 4, 5].map(
+                (n) =>
+                  html`<button
+                    type="button"
+                    class="valorar__estrella"
+                    data-valorar="${n}"
+                    aria-pressed="${n <= mia ? 'true' : 'false'}"
+                    aria-label="${n} ${n === 1 ? 'estrella' : 'estrellas'}"
+                  >
+                    ${icono('star-fill')}
+                  </button>`,
+              )}
+            </fieldset>`
+          : ''
+      }
+      <div class="fila">
+        <button type="button" class="btn btn--primario" data-asignar="${r.id}">
+          ${icono('plus-bold')} Asignar
+        </button>
+        <button type="button" class="btn" data-guardar="${r.id}">${icono('heart')} Guardar</button>
+      </div>
+      <p class="aviso">
+        ${icono('info')}<span
+          >A la derecha lo ves como el alumno. Lo que hagas aquí no cuenta en su seguimiento.</span
+        >
+      </p>
+    `.valor;
+  };
+  pintar();
+  alCambiar(pintar);
+
+  ficha?.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-valorar]');
+    if (!b) return;
+    const n = Number(b.dataset['valorar']);
+    cambiar((est) => {
+      est.valoraciones[id] = n;
+    });
+    notificar(`Has valorado con ${n} ${n === 1 ? 'estrella' : 'estrellas'}`);
+  });
+</script>
+
+<style>
+  .vista {
+    display: grid;
+    grid-template-columns: minmax(16rem, 22rem) 1fr;
+    gap: var(--e-6);
+    align-items: start;
+  }
+  .ficha-recurso {
+    display: grid;
+    gap: var(--e-3);
+    position: sticky;
+    top: var(--e-4);
+  }
+  .ficha-recurso :global(.valorar) {
+    display: flex;
+    gap: 2px;
+    padding: var(--e-2) var(--e-3);
+    border: var(--borde);
+    border-radius: var(--r-m);
+  }
+  .ficha-recurso :global(.valorar legend) {
+    padding-inline: 0.25rem;
+    font-weight: 700;
+    font-size: var(--t-s);
+  }
+  .ficha-recurso :global(.valorar__estrella) {
+    padding: 0.2rem;
+    border: 0;
+    background: none;
+    color: var(--linea-fuerte);
+  }
+  .ficha-recurso :global(.valorar__estrella svg) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .ficha-recurso :global(.valorar__estrella[aria-pressed='true']) {
+    color: #e0a21a;
+  }
+  .tablet {
+    padding: clamp(0.75rem, 2vw, 1.5rem);
+    border-radius: 2.5rem;
+    background: linear-gradient(145deg, #2a3442, #121820);
+    box-shadow:
+      inset 0 0 0 2px #4a5668,
+      var(--sombra-flotante);
+  }
+  .tablet__pantalla {
+    min-height: 34rem;
+    padding: var(--e-5);
+    border-radius: 1.4rem;
+    background:
+      radial-gradient(circle at 1px 1px, rgb(30 43 58 / 0.08) 1.5px, transparent 0) 0 0 / 22px 22px,
+      var(--papel);
+    --toque: 56px;
+  }
+  @media (width < 75rem) {
+    .vista {
+      grid-template-columns: 1fr;
+    }
+    .ficha-recurso {
+      position: static;
+    }
+  }
+</style>

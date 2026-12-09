@@ -1,0 +1,463 @@
+[
+  {
+    "id": "calentamiento-adaptado",
+    "titulo": "Mi calentamiento adaptado",
+    "descripcion": "Seis movimientos que se hacen sentados, cada uno a su ritmo. Pensado para empezar Educación Física con alumnado en silla de ruedas.",
+    "origen": "nuestro",
+    "tipo": "secuencia",
+    "asignatura": "ef",
+    "categoria": "Cuerpo y movimiento",
+    "perfiles": ["motriz"],
+    "actividad": {
+      "tipo": "pasos",
+      "pasos": [
+        {
+          "texto": "Respira hondo: el aire entra por la nariz y sale por la boca.",
+          "icono": "wind"
+        },
+        {
+          "texto": "Mueve la cabeza muy despacio: di que sí y di que no.",
+          "icono": "arrows-vertical"
+        },
+        { "texto": "Sube los hombros hacia las orejas… y bájalos.", "icono": "arrow-fat-up" },
+        { "texto": "Abre y cierra las manos cinco veces.", "icono": "hand-fill" },
+        {
+          "texto": "Estira los brazos hacia el techo, hasta donde puedas.",
+          "icono": "hand-waving"
+        },
+        { "texto": "¡Ya estamos listos para jugar!", "icono": "hands-clapping" }
+      ]
+    }
+  },
+  {
+    "id": "como-se-siente",
+    "titulo": "¿Cómo se siente?",
+    "descripcion": "Reconocer emociones básicas en caras. Primero se nombra la emoción y luego se busca la cara.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "vor",
+    "categoria": "Emociones",
+    "perfiles": ["motriz", "tea"],
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "¿Cómo se siente?",
+          "cara": "alegre",
+          "opciones": [
+            { "texto": "Alegre", "correcta": true },
+            { "texto": "Triste" },
+            { "texto": "Enfadado" }
+          ]
+        },
+        {
+          "enunciado": "¿Cómo se siente?",
+          "cara": "triste",
+          "opciones": [
+            { "texto": "Sorprendido" },
+            { "texto": "Triste", "correcta": true },
+            { "texto": "Tranquilo" }
+          ]
+        },
+        {
+          "enunciado": "Toca la cara enfadada",
+          "opciones": [
+            { "texto": "Tranquilo", "cara": "tranquilo" },
+            { "texto": "Enfadado", "cara": "enfadado", "correcta": true },
+            { "texto": "Alegre", "cara": "alegre" }
+          ]
+        },
+        {
+          "enunciado": "Toca la cara sorprendida",
+          "opciones": [
+            { "texto": "Sorprendido", "cara": "sorprendido", "correcta": true },
+            { "texto": "Asustado", "cara": "asustado" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "sumas-tienda",
+    "titulo": "Sumas en la tienda",
+    "descripcion": "Problemas de sumar con precios redondos. El dinero se ve y se cuenta, sin escribir.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "mat",
+    "categoria": "El dinero",
+    "perfiles": ["motriz", "tea"],
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "Un helado cuesta 2 € y un zumo 1 €. ¿Cuánto pagas?",
+          "picto": "ice-cream",
+          "opciones": [{ "texto": "3 €", "correcta": true }, { "texto": "2 €" }, { "texto": "4 €" }]
+        },
+        {
+          "enunciado": "Compras 2 manzanas a 1 € cada una. ¿Cuánto pagas?",
+          "picto": "basket",
+          "opciones": [{ "texto": "1 €" }, { "texto": "2 €", "correcta": true }, { "texto": "3 €" }]
+        },
+        {
+          "enunciado": "Tienes 5 €. El cuento cuesta 3 € y la pelota 2 €. ¿Te llega para los dos?",
+          "opciones": [{ "texto": "Sí", "correcta": true }, { "texto": "No" }]
+        }
+      ]
+    }
+  },
+  {
+    "id": "que-hora-es",
+    "titulo": "¿Qué hora es?",
+    "descripcion": "Leer el reloj de agujas: en punto y y media. Con el reloj grande y las agujas de dos colores.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "mat",
+    "categoria": "Las horas",
+    "perfiles": ["motriz", "tea"],
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "¿Qué hora es?",
+          "reloj": { "h": 3, "m": 0 },
+          "opciones": [
+            { "texto": "Las tres en punto", "correcta": true },
+            { "texto": "Las doce y cuarto" },
+            { "texto": "Las seis" }
+          ]
+        },
+        {
+          "enunciado": "¿Qué hora es?",
+          "reloj": { "h": 9, "m": 30 },
+          "opciones": [
+            { "texto": "Las seis y media" },
+            { "texto": "Las nueve y media", "correcta": true },
+            { "texto": "Las nueve en punto" }
+          ]
+        },
+        {
+          "enunciado": "¿Qué hora es?",
+          "reloj": { "h": 12, "m": 0 },
+          "opciones": [
+            { "texto": "Las doce en punto", "correcta": true },
+            { "texto": "Las seis y media" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "mayusculas",
+    "titulo": "¿Dónde va la mayúscula?",
+    "descripcion": "Elegir la frase bien escrita: mayúscula al empezar y en los nombres propios.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "cas",
+    "categoria": "Las mayúsculas",
+    "perfiles": ["motriz", "tea"],
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "¿Qué frase está bien escrita?",
+          "opciones": [
+            { "texto": "Lola vive en Valencia.", "correcta": true },
+            { "texto": "lola vive en valencia." }
+          ]
+        },
+        {
+          "enunciado": "¿Qué frase está bien escrita?",
+          "opciones": [
+            { "texto": "mi gato se llama Bigotes." },
+            { "texto": "Mi gato se llama Bigotes.", "correcta": true }
+          ]
+        },
+        {
+          "enunciado": "¿Qué palabra es un nombre propio?",
+          "opciones": [
+            { "texto": "Alicante", "correcta": true },
+            { "texto": "mesa" },
+            { "texto": "perro" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "accents",
+    "titulo": "Els accents",
+    "descripcion": "Triar la paraula ben escrita. Paraules del dia a dia amb accent obert i tancat.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "val",
+    "categoria": "Los acentos",
+    "perfiles": ["motriz", "tea"],
+    "idioma": "ca",
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "Quina paraula està ben escrita?",
+          "opciones": [{ "texto": "cafè", "correcta": true }, { "texto": "cafe" }]
+        },
+        {
+          "enunciado": "Quina paraula està ben escrita?",
+          "opciones": [{ "texto": "camio" }, { "texto": "camió", "correcta": true }]
+        },
+        {
+          "enunciado": "Quina paraula està ben escrita?",
+          "opciones": [{ "texto": "sofà", "correcta": true }, { "texto": "sofa" }]
+        }
+      ]
+    }
+  },
+  {
+    "id": "animals",
+    "titulo": "Animals: what is it?",
+    "descripcion": "Visual vocabulary: pets and farm animals. One picture, two or three words.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "ing",
+    "categoria": "Vocabulary",
+    "perfiles": ["motriz", "tea"],
+    "idioma": "en",
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "What is it?",
+          "picto": "cat-fill",
+          "opciones": [
+            { "texto": "A cat", "correcta": true },
+            { "texto": "A dog" },
+            { "texto": "A fish" }
+          ]
+        },
+        {
+          "enunciado": "What is it?",
+          "picto": "bird-fill",
+          "opciones": [{ "texto": "A rabbit" }, { "texto": "A bird", "correcta": true }]
+        },
+        {
+          "enunciado": "What is it?",
+          "picto": "dog-fill",
+          "opciones": [
+            { "texto": "A dog", "correcta": true },
+            { "texto": "A cat" },
+            { "texto": "A bird" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "cinco-sentidos",
+    "titulo": "Los cinco sentidos",
+    "descripcion": "Relacionar cada situación con el sentido que usamos. Con pictogramas grandes.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "med",
+    "categoria": "5 sentidos",
+    "perfiles": ["motriz", "tea"],
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "Escuchas música. ¿Qué sentido usas?",
+          "picto": "music-notes",
+          "opciones": [
+            { "texto": "El oído", "picto": "ear", "correcta": true },
+            { "texto": "La vista", "picto": "eye-fill" }
+          ]
+        },
+        {
+          "enunciado": "Miras un cuento. ¿Qué sentido usas?",
+          "picto": "book-open-text",
+          "opciones": [
+            { "texto": "El tacto", "picto": "hand-pointing" },
+            { "texto": "La vista", "picto": "eye-fill", "correcta": true }
+          ]
+        },
+        {
+          "enunciado": "Tocas algo muy suave. ¿Qué sentido usas?",
+          "opciones": [
+            { "texto": "El tacto", "picto": "hand-pointing", "correcta": true },
+            { "texto": "El oído", "picto": "ear" }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ciclo-agua",
+    "titulo": "Simulador: el ciclo del agua",
+    "descripcion": "Experiencia interactiva: calentar el mar, formar nubes y hacer llover tocando la pantalla.",
+    "origen": "nuestro",
+    "tipo": "experiencia",
+    "asignatura": "med",
+    "categoria": "Ciencias",
+    "perfiles": ["motriz", "tea"]
+  },
+  {
+    "id": "lienzo-libre",
+    "titulo": "Lienzo libre",
+    "descripcion": "Dibujar con el dedo, con colores y trazos grandes. Una alternativa a abrir un programa externo.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "pla",
+    "categoria": "Arte",
+    "perfiles": ["motriz", "tea"],
+    "actividad": { "tipo": "dibujo" }
+  },
+  {
+    "id": "historia-comedor",
+    "titulo": "Historia social: vamos al comedor",
+    "descripcion": "Qué pasa en el comedor, paso a paso, para anticipar y reducir la ansiedad.",
+    "origen": "nuestro",
+    "tipo": "historia-social",
+    "asignatura": "vor",
+    "categoria": "Historias sociales",
+    "perfiles": ["tea"],
+    "actividad": {
+      "tipo": "pasos",
+      "pasos": [
+        { "texto": "Suena la música: es la hora de comer.", "icono": "music-notes" },
+        { "texto": "Me lavo las manos con agua y jabón.", "icono": "drop" },
+        { "texto": "Me siento en mi sitio, con mi grupo.", "icono": "chair" },
+        { "texto": "Si hay mucho ruido, puedo ponerme los cascos.", "icono": "headphones" },
+        { "texto": "Como despacio. Cuando termino, dejo la bandeja.", "icono": "fork-knife" },
+        { "texto": "¡Muy bien! Ahora toca el patio.", "icono": "sun-fill" }
+      ]
+    }
+  },
+  {
+    "id": "teoria-mente-1",
+    "titulo": "¿Qué piensa Leo? (nivel 1)",
+    "descripcion": "Teoría de la mente con fotos reales. En el nivel 2 las mismas situaciones pasan a vídeo.",
+    "origen": "nuestro",
+    "tipo": "juego",
+    "asignatura": "vor",
+    "categoria": "Teoría de la mente",
+    "perfiles": ["tea"]
+  },
+  {
+    "id": "video-multiplicar",
+    "titulo": "Multiplicar es sumar muchas veces",
+    "descripcion": "Vídeo explicativo de dos minutos, con subtítulos y sin música de fondo.",
+    "origen": "nuestro",
+    "tipo": "video",
+    "asignatura": "mat",
+    "categoria": "Multiplicaciones",
+    "perfiles": ["motriz", "tea"]
+  },
+  {
+    "id": "tablero-patio",
+    "titulo": "Tablero de comunicación para el patio",
+    "descripcion": "Tablero SAAC de 20 casillas con lo que más se pide en el recreo. Para imprimir y plastificar.",
+    "origen": "comunidad",
+    "autora": "Nuria R. · AL",
+    "tipo": "ficha",
+    "asignatura": "cas",
+    "categoria": "SAAC",
+    "perfiles": ["tea"],
+    "valoracion": 4.8,
+    "votos": 52
+  },
+  {
+    "id": "lavarse-manos",
+    "titulo": "Secuencia: me lavo las manos",
+    "descripcion": "Los pasos para lavarse las manos, uno a uno. La uso pegada al lado del lavabo.",
+    "origen": "comunidad",
+    "autora": "Irene G. · AL",
+    "tipo": "secuencia",
+    "asignatura": "med",
+    "categoria": "Autonomía",
+    "perfiles": ["tea", "motriz"],
+    "valoracion": 4.9,
+    "votos": 77,
+    "actividad": {
+      "tipo": "pasos",
+      "pasos": [
+        { "texto": "Abro el grifo.", "icono": "drop" },
+        { "texto": "Me pongo jabón en las manos.", "icono": "hand-fill" },
+        { "texto": "Froto las palmas, los dedos y las uñas.", "icono": "hands-clapping" },
+        { "texto": "Me aclaro con agua y cierro el grifo.", "icono": "drop" },
+        { "texto": "Me seco con la toalla. ¡Manos limpias!", "icono": "smiley" }
+      ]
+    }
+  },
+  {
+    "id": "bingo-emociones",
+    "titulo": "Bingo de emociones",
+    "descripcion": "Cartones con seis emociones para jugar en grupo pequeño. Funciona muy bien en tutoría.",
+    "origen": "comunidad",
+    "autora": "Carla S. · PT",
+    "tipo": "juego",
+    "asignatura": "vor",
+    "categoria": "Emociones",
+    "perfiles": ["tea", "motriz"],
+    "valoracion": 4.6,
+    "votos": 34
+  },
+  {
+    "id": "grafomotricidad",
+    "titulo": "Grafomotricidad con trazo grande",
+    "descripcion": "Fichas de trazos con guía ancha para alumnado con dificultades de control motor fino.",
+    "origen": "comunidad",
+    "autora": "Pep M. · PT",
+    "tipo": "ficha",
+    "asignatura": "cas",
+    "categoria": "Expresión escrita",
+    "perfiles": ["motriz"],
+    "valoracion": 4.3,
+    "votos": 21
+  },
+  {
+    "id": "restas-regletas",
+    "titulo": "Restas con regletas",
+    "descripcion": "Restas hasta 20 con regletas de colores. Incluye versión con velcro para manipular.",
+    "origen": "comunidad",
+    "autora": "Jordi P. · PT",
+    "tipo": "ficha",
+    "asignatura": "mat",
+    "categoria": "Restas",
+    "perfiles": ["motriz", "tea"],
+    "valoracion": 4.1,
+    "votos": 12
+  },
+  {
+    "id": "cuento-poema-teatro",
+    "titulo": "¿Cuento, poema o teatro?",
+    "descripcion": "Distinguir géneros literarios por cómo se ve el texto en la página.",
+    "origen": "comunidad",
+    "autora": "Laura V. · tutora",
+    "tipo": "juego",
+    "asignatura": "cas",
+    "categoria": "Géneros literarios",
+    "perfiles": ["motriz", "tea"],
+    "valoracion": 4.4,
+    "votos": 19,
+    "actividad": {
+      "tipo": "elige",
+      "preguntas": [
+        {
+          "enunciado": "Tiene versos cortos y rima. ¿Qué es?",
+          "opciones": [
+            { "texto": "Un poema", "correcta": true },
+            { "texto": "Un cuento" },
+            { "texto": "Teatro" }
+          ]
+        },
+        {
+          "enunciado": "Empieza con «Había una vez…». ¿Qué es?",
+          "opciones": [{ "texto": "Teatro" }, { "texto": "Un cuento", "correcta": true }]
+        },
+        {
+          "enunciado": "Los personajes hablan por turnos, con su nombre delante. ¿Qué es?",
+          "opciones": [{ "texto": "Un poema" }, { "texto": "Teatro", "correcta": true }]
+        }
+      ]
+    }
+  }
+]

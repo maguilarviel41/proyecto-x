@@ -1,0 +1,424 @@
+---
+import { getCollection } from 'astro:content';
+
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import { DIAS, PATIO } from '@/config';
+import Especialista from '@/layouts/Especialista.astro';
+import { mesCalendario } from '@/lib/calendario';
+import { diaLectivo, fechaLarga, isoDia, minutos } from '@/lib/fechas';
+
+const ahora = new Date();
+const { dia: hoy, esHoy } = diaLectivo(ahora);
+const [sesiones, eventos, alumnado] = await Promise.all([
+  getCollection('sesiones'),
+  getCollection('eventos'),
+  getCollection('alumnado'),
+]);
+const porId = new Map(alumnado.map((a) => [a.id, a]));
+const ordenadas = sesiones.map((s) => s.data).sort((a, b) => a.inicio.localeCompare(b.inicio));
+
+// Rejilla de la semana: de 9:00 a 14:00 en tramos de 15 minutos.
+const INICIO = minutos('09:00');
+const FIN = minutos('14:00');
+const fila = (hora: string) => (minutos(hora) - INICIO) / 15 + 2;
+const horas = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00'];
+
+const listaEventos = eventos.map((e) => e.data);
+const calendario = mesCalendario(
+  ahora.getFullYear(),
+  ahora.getMonth(),
+  listaEventos,
+  isoDia(ahora),
+);
+---
+
+<Especialista titulo="Agenda" antetitulo={fechaLarga(ahora)}>
+  <px-pestanas class="agenda">
+    <div class="pestanas" role="tablist" aria-label="Vista de la agenda">
+      <button type="button" role="tab" id="tab-dia" aria-controls="panel-dia" aria-selected="true">
+        Día
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-semana"
+        aria-controls="panel-semana"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        Semana
+      </button>
+      <button
+        type="button"
+        role="tab"
+        id="tab-mes"
+        aria-controls="panel-mes"
+        aria-selected="false"
+        tabindex="-1"
+      >
+        Mes
+      </button>
+    </div>
+
+    <section role="tabpanel" id="panel-dia" aria-labelledby="tab-dia" tabindex="0" class="tarjeta">
+      <h2>¿Qué nos depara {esHoy ? 'el día de hoy' : `el ${DIAS[hoy - 1]?.toLowerCase()}`}?</h2>
+      <table class="dia">
+        <caption class="oculto-visual">Sesiones de{DIAS[hoy - 1]}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Hora</th>
+            <th scope="col">Evento</th>
+          </tr>
+        </thead>
+        <tbody>
+          {ordenadas
+            .filter((s) => s.dia === hoy)
+            .flatMap((s, i, lista) => {
+              const filas = [];
+              const anterior = lista[i - 1];
+              if ((anterior?.fin ?? '') <= PATIO.inicio && s.inicio >= PATIO.fin) {
+                filas.push(
+                  <tr class="dia__patio">
+                    <th scope="row">
+                      {PATIO.inicio} – {PATIO.fin}
+                    </th>
+                    <td>Patio</td>
+                  </tr>,
+                );
+              }
+              filas.push(
+                <tr>
+                  <th scope="row">
+                    {s.inicio} – {s.fin}
+                  </th>
+                  <td>
+                    <span class="dia__evento">
+                      <span class="dia__caras" aria-hidden="true">
+                        {s.alumnado.map((r) => {
+                          const a = porId.get(r.id);
+                          return (
+                            a && <Avatar alumno={a.id} config={a.data.avatar} class="dia__cara" />
+                          );
+                        })}
+                      </span>
+                      <span>
+                        <strong>{s.titulo}</strong>
+                        <span class="silencio"> · {s.lugar}</span>
+                      </span>
+                    </span>
+                  </td>
+                </tr>,
+              );
+              return filas;
+            })}
+        </tbody>
+      </table>
+    </section>
+
+    <section role="tabpanel" id="panel-semana" aria-labelledby="tab-semana" tabindex="0" hidden>
+      <div class="semana" style={`--filas: ${(FIN - INICIO) / 15}`}>
+        <span class="semana__esquina" aria-hidden="true"></span>
+        {DIAS.map((d, i) => (
+          <h3
+            class:list={['semana__dia', { 'semana__dia--hoy': esHoy && i + 1 === hoy }]}
+            style={`grid-column: ${i + 2}`}
+          >
+            {d}
+          </h3>
+        ))}
+        {horas.map((h) => (
+          <span class="semana__hora" style={`grid-row: ${fila(h)}`} aria-hidden="true">
+            {h}
+          </span>
+        ))}
+        <span class="semana__patio" style={`grid-row: ${fila(PATIO.inicio)} / ${fila(PATIO.fin)}`}>
+          Patio
+        </span>
+        {ordenadas.map((s) => (
+          <div
+            class:list={['bloque', `bloque--${s.tipo}`]}
+            style={`grid-column: ${s.dia + 1}; grid-row: ${fila(s.inicio)} / ${fila(s.fin)}`}
+          >
+            <span class="oculto-visual">{DIAS[s.dia - 1]}, </span>
+            <span class="bloque__hora">
+              {s.inicio}–{s.fin}
+            </span>
+            <strong>{s.titulo}</strong>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section role="tabpanel" id="panel-mes" aria-labelledby="tab-mes" tabindex="0" hidden>
+      <px-calendario data-eventos={JSON.stringify(listaEventos)}>
+        <div class="cal-controles">
+          <button type="button" class="btn btn--icono" data-mes="-1" aria-label="Mes anterior">
+            <Icono nombre="caret-left" />
+          </button>
+          <button type="button" class="btn btn--s" data-mes="0">
+            Hoy
+          </button>
+          <button type="button" class="btn btn--icono" data-mes="1" aria-label="Mes siguiente">
+            <Icono nombre="caret-right" />
+          </button>
+        </div>
+        <div data-cal>
+          <Fragment set:html={calendario.valor} />
+        </div>
+      </px-calendario>
+    </section>
+  </px-pestanas>
+</Especialista>
+
+<script>
+  import '@/scripts/pestanas';
+  import { mesCalendario, type EventoCalendario } from '@/lib/calendario';
+  import { isoDia } from '@/lib/fechas';
+
+  class PxCalendario extends HTMLElement {
+    connectedCallback() {
+      const eventos = JSON.parse(this.dataset['eventos'] ?? '[]') as EventoCalendario[];
+      const destino = this.querySelector<HTMLElement>('[data-cal]');
+      const hoy = new Date();
+      let ano = hoy.getFullYear();
+      let mes = hoy.getMonth();
+      const pintar = () => {
+        if (destino) destino.innerHTML = mesCalendario(ano, mes, eventos, isoDia(hoy)).valor;
+      };
+      this.querySelectorAll<HTMLButtonElement>('[data-mes]').forEach((b) =>
+        b.addEventListener('click', () => {
+          const paso = Number(b.dataset['mes']);
+          if (paso === 0) {
+            ano = hoy.getFullYear();
+            mes = hoy.getMonth();
+          } else {
+            const d = new Date(ano, mes + paso, 1);
+            ano = d.getFullYear();
+            mes = d.getMonth();
+          }
+          pintar();
+        }),
+      );
+      pintar();
+    }
+  }
+  if (!customElements.get('px-calendario')) customElements.define('px-calendario', PxCalendario);
+</script>
+
+<style>
+  .agenda {
+    display: grid;
+    gap: var(--e-5);
+  }
+  .agenda .pestanas {
+    justify-self: start;
+  }
+  [role='tabpanel'] {
+    display: grid;
+    gap: var(--e-4);
+  }
+  .dia {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .dia th,
+  .dia td {
+    padding: var(--e-3);
+    border-bottom: var(--borde);
+    text-align: left;
+  }
+  .dia thead th {
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    color: var(--pizarra);
+    background: var(--cielo-claro);
+  }
+  .dia tbody th {
+    width: 9rem;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .dia__patio th,
+  .dia__patio td {
+    color: var(--pizarra-suave);
+    font-style: italic;
+    background: var(--papel);
+  }
+  .dia__evento {
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+  }
+  .dia__caras {
+    display: flex;
+  }
+  .dia__caras :global(.dia__cara) {
+    width: 2.5rem;
+    border: 2px solid var(--tinta);
+    border-radius: 50%;
+  }
+  .dia__caras :global(.dia__cara + .dia__cara) {
+    margin-left: -0.75rem;
+  }
+
+  .semana {
+    display: grid;
+    grid-template-columns: 3.5rem repeat(5, minmax(8rem, 1fr));
+    grid-template-rows: auto repeat(var(--filas), 1.1rem);
+    column-gap: var(--e-2);
+    padding: var(--e-4);
+    border: var(--borde);
+    border-radius: var(--r-l);
+    background:
+      repeating-linear-gradient(
+          to bottom,
+          transparent 0 calc(4.4rem - 1px),
+          var(--linea) calc(4.4rem - 1px) 4.4rem
+        )
+        0 calc(var(--e-4) + 2.5rem) / 100% calc(100% - var(--e-4) * 2 - 2.5rem) no-repeat,
+      var(--blanco);
+    overflow-x: auto;
+  }
+  .semana__dia {
+    grid-row: 1;
+    height: 2.5rem;
+    font-size: var(--t-m);
+    text-align: center;
+  }
+  .semana__dia--hoy {
+    color: var(--cielo-fuerte);
+  }
+  .semana__hora {
+    grid-column: 1;
+    font-family: var(--f-titulo);
+    font-weight: 800;
+    font-size: var(--t-xs);
+    color: var(--pizarra-suave);
+    translate: 0 -0.5rem;
+  }
+  .semana__patio {
+    grid-column: 2 / -1;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-s);
+    background: repeating-linear-gradient(-45deg, var(--papel-2) 0 8px, var(--papel) 8px 16px);
+    color: var(--pizarra-suave);
+    font-size: var(--t-xs);
+    font-weight: 700;
+  }
+  .bloque {
+    display: grid;
+    align-content: start;
+    margin-block: 2px;
+    padding: 0.35rem 0.55rem;
+    border: 2px solid var(--tinta);
+    border-radius: var(--r-s);
+    background: var(--cielo);
+    font-size: var(--t-xs);
+    line-height: 1.25;
+    overflow: hidden;
+  }
+  .bloque--coordinacion,
+  .bloque--preparacion {
+    background: var(--lila);
+  }
+  .bloque--familia {
+    background: var(--sol);
+  }
+  .bloque--grupo {
+    background: #b9e4c9;
+  }
+  .bloque__hora {
+    font-weight: 700;
+    color: var(--pizarra);
+  }
+
+  .cal-controles {
+    display: flex;
+    gap: var(--e-2);
+    justify-content: flex-end;
+    margin-bottom: calc(var(--e-6) * -1);
+    position: relative;
+    z-index: 1;
+  }
+  [data-cal] :global(.cal) {
+    display: grid;
+    gap: var(--e-4);
+  }
+  [data-cal] :global(.cal__mes) {
+    min-height: 2.75rem;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    font-size: var(--t-xl);
+    text-transform: capitalize;
+  }
+  [data-cal] :global(.cal__rejilla) {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+  }
+  [data-cal] :global(.cal__dia-semana) {
+    padding: var(--e-2);
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    text-align: center;
+  }
+  [data-cal] :global(.cal__dia-semana abbr) {
+    text-decoration: none;
+  }
+  [data-cal] :global(.cal__celda) {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 6rem;
+    padding: var(--e-2);
+    border: var(--borde);
+    border-radius: var(--r-s);
+    background: var(--blanco);
+  }
+  [data-cal] :global(.cal__celda--finde) {
+    background: var(--papel-2);
+  }
+  [data-cal] :global(.cal__celda--fuera) {
+    opacity: 0.45;
+  }
+  [data-cal] :global(.cal__celda--hoy) {
+    border: 2.5px solid var(--tinta);
+    box-shadow: 0 3px 0 var(--tinta);
+  }
+  [data-cal] :global(.cal__celda--hoy .cal__numero) {
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+    height: 1.8rem;
+    border-radius: 50%;
+    background: var(--sol);
+  }
+  [data-cal] :global(.cal__numero) {
+    font-family: var(--f-titulo);
+    font-weight: 900;
+  }
+  [data-cal] :global(.cal__evento) {
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--cielo-claro);
+    color: var(--cielo-hondo);
+    font-size: var(--t-xs);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  [data-cal] :global(.cal__evento--familia) {
+    background: var(--sol-claro);
+    color: var(--sol-oscuro);
+  }
+  [data-cal] :global(.cal__evento--evaluacion) {
+    background: var(--lila-claro);
+    color: var(--lila-oscuro);
+  }
+  [data-cal] :global(.cal__evento--coordinacion) {
+    background: var(--exito-claro);
+    color: var(--exito);
+  }
+</style>

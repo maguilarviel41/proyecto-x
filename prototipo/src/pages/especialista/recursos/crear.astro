@@ -1,0 +1,472 @@
+---
+import Icono from '@/components/ui/Icono.astro';
+import type { NombreIcono } from '@/design/iconos';
+import Especialista from '@/layouts/Especialista.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+
+const { asignaturas } = await obtenerCatalogo();
+const plantillas: { titulo: string; texto: string; icono: NombreIcono }[] = [
+  { titulo: 'Ficha de trazos', texto: 'Guías anchas para grafomotricidad', icono: 'pencil-simple' },
+  {
+    titulo: 'Ficha de operaciones',
+    texto: 'Sumas y restas con apoyo visual',
+    icono: 'list-checks',
+  },
+  {
+    titulo: 'Tablero de comunicación',
+    texto: 'Cuadrícula de pictogramas',
+    icono: 'chat-circle-text',
+  },
+];
+---
+
+<Especialista titulo="Crea tus recursos" antetitulo="Recursos">
+  <p slot="subtitulo" class="intro">
+    Plantillas de fichas y actividades interactivas sencillas. Para algo más elaborado (vídeos,
+    juegos a medida) estará el servicio de atención personalizada.
+  </p>
+
+  <section class="bloque" aria-labelledby="t-actividades">
+    <h2 id="t-actividades">Actividades interactivas</h2>
+    <div class="tipos" role="group" aria-label="Tipo de actividad">
+      <button type="button" class="tipo" data-tipo="elige" aria-pressed="false">
+        <Icono nombre="cards" />
+        <strong>Elige la respuesta</strong>
+        <span>Una pregunta y de 2 a 4 respuestas grandes</span>
+      </button>
+      <button type="button" class="tipo" data-tipo="pasos" aria-pressed="false">
+        <Icono nombre="list-checks" />
+        <strong>Paso a paso</strong>
+        <span>Secuencias e historias sociales, un paso por pantalla</span>
+      </button>
+      <div class="tipo tipo--pronto">
+        <Icono nombre="puzzle-piece" />
+        <strong>Empareja</strong>
+        <span>Próximamente</span>
+      </div>
+    </div>
+    <px-crear
+      data-asignaturas={JSON.stringify(
+        Object.values(asignaturas).map((a) => ({ id: a.id, nombre: a.nombre })),
+      )}
+    ></px-crear>
+  </section>
+
+  <section class="bloque" aria-labelledby="t-plantillas">
+    <h2 id="t-plantillas">Plantillas de fichas</h2>
+    <ul role="list" class="plantillas">
+      {plantillas.map((p) => (
+        <li class="plantilla">
+          <span class="plantilla__icono">
+            <Icono nombre={p.icono} />
+          </span>
+          <strong>{p.titulo}</strong>
+          <span class="silencio">{p.texto}</span>
+          <span class="chip">Próximamente</span>
+        </li>
+      ))}
+    </ul>
+  </section>
+</Especialista>
+
+<script>
+  import { url } from '@/lib/rutas';
+  import { ESPECIALISTA } from '@/config';
+  import { icono } from '@/design/icono';
+  import { cambiar, nuevoId } from '@/lib/demo/estado';
+  import type { Actividad } from '@/lib/demo/tipos';
+  import { html, type Html } from '@/lib/html';
+  import { notificar } from '@/scripts/avisos';
+
+  interface PreguntaB {
+    enunciado: string;
+    opciones: string[];
+    correcta: number;
+  }
+
+  class PxCrear extends HTMLElement {
+    #tipo: 'elige' | 'pasos' | undefined;
+    #titulo = '';
+    #asignatura = 'mat';
+    #categoria = '';
+    #preguntas: PreguntaB[] = [];
+    #pasos: string[] = [];
+    #asignaturas: { id: string; nombre: string }[] = [];
+
+    connectedCallback() {
+      this.#asignaturas = JSON.parse(this.dataset['asignaturas'] ?? '[]');
+      document.querySelectorAll<HTMLButtonElement>('[data-tipo]').forEach((b) =>
+        b.addEventListener('click', () => {
+          document
+            .querySelectorAll('[data-tipo]')
+            .forEach((x) => x.setAttribute('aria-pressed', 'false'));
+          b.setAttribute('aria-pressed', 'true');
+          this.#empezar(b.dataset['tipo'] === 'pasos' ? 'pasos' : 'elige');
+        }),
+      );
+      this.addEventListener('click', (e) => this.#alPulsar(e));
+      this.addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.#guardar();
+      });
+    }
+
+    #empezar(tipo: 'elige' | 'pasos') {
+      this.#tipo = tipo;
+      this.#titulo = '';
+      this.#categoria = '';
+      this.#preguntas = [{ enunciado: '', opciones: ['', ''], correcta: 0 }];
+      this.#pasos = ['', ''];
+      this.#pintar();
+      this.querySelector<HTMLInputElement>('input[name="titulo"]')?.focus();
+    }
+
+    /** Lee lo escrito antes de repintar, para no perder nada. */
+    #leer() {
+      const form = this.querySelector('form');
+      if (!form) return;
+      const v = (n: string) => (form.elements.namedItem(n) as HTMLInputElement | null)?.value ?? '';
+      this.#titulo = v('titulo');
+      this.#asignatura = v('asignatura') || this.#asignatura;
+      this.#categoria = v('categoria');
+      this.#preguntas = this.#preguntas.map((p, i) => ({
+        enunciado: v(`p${i}`),
+        opciones: p.opciones.map((_, j) => v(`p${i}o${j}`)),
+        correcta: Number((form.elements.namedItem(`p${i}c`) as RadioNodeList | null)?.value ?? 0),
+      }));
+      this.#pasos = this.#pasos.map((_, i) => v(`s${i}`));
+    }
+
+    #pintar() {
+      if (!this.#tipo) {
+        this.innerHTML = '';
+        return;
+      }
+      const cuerpo: Html =
+        this.#tipo === 'elige'
+          ? html`${this.#preguntas.map(
+                (p, i) =>
+                  html`<fieldset class="constructor__pieza">
+                    <legend>Pregunta ${i + 1}</legend>
+                    <label class="campo"
+                      ><span>Enunciado</span
+                      ><input
+                        class="control"
+                        name="p${i}"
+                        required
+                        value="${p.enunciado}"
+                        placeholder="¿Qué hora es?"
+                    /></label>
+                    <div class="constructor__opciones">
+                      ${p.opciones.map(
+                        (o, j) =>
+                          html`<div class="constructor__opcion">
+                            <label class="constructor__correcta"
+                              ><input
+                                type="radio"
+                                name="p${i}c"
+                                value="${j}"
+                                ${j === p.correcta ? html`checked` : ''}
+                              /><span class="oculto-visual"
+                                >Respuesta ${j + 1} es la correcta</span
+                              ></label
+                            >
+                            <label class="campo"
+                              ><span class="oculto-visual">Respuesta ${j + 1}</span
+                              ><input
+                                class="control"
+                                name="p${i}o${j}"
+                                required
+                                value="${o}"
+                                placeholder="Respuesta ${j + 1}"
+                            /></label>
+                          </div>`,
+                      )}
+                    </div>
+                    <p class="silencio">Marca el círculo de la respuesta correcta.</p>
+                    <div class="fila">
+                      ${p.opciones.length < 4 ? html`<button type="button" class="btn btn--s btn--suave" data-mas-opcion="${i}">${icono('plus')} Respuesta</button>` : ''}
+                      ${this.#preguntas.length > 1 ? html`<button type="button" class="btn btn--s btn--fantasma" data-quitar-pregunta="${i}">${icono('trash')} Quitar pregunta</button>` : ''}
+                    </div>
+                  </fieldset>`,
+              )}
+              <button type="button" class="btn btn--suave" data-mas-pregunta>
+                ${icono('plus-bold')} Añadir pregunta
+              </button>`
+          : html`<ol class="constructor__pasos">
+                ${this.#pasos.map(
+                  (s, i) =>
+                    html`<li>
+                      <label class="campo"
+                        ><span>Paso ${i + 1}</span
+                        ><input
+                          class="control"
+                          name="s${i}"
+                          required
+                          value="${s}"
+                          placeholder="Me lavo las manos"
+                      /></label>
+                      ${this.#pasos.length > 2 ? html`<button type="button" class="btn btn--icono btn--fantasma" data-quitar-paso="${i}" aria-label="Quitar paso ${i + 1}">${icono('trash')}</button>` : ''}
+                    </li>`,
+                )}
+              </ol>
+              <button type="button" class="btn btn--suave" data-mas-paso>
+                ${icono('plus-bold')} Añadir paso
+              </button>`;
+
+      this.innerHTML = html`<form class="tarjeta constructor">
+        <h3>
+          ${this.#tipo === 'elige' ? 'Nueva actividad: elige la respuesta' : 'Nueva actividad: paso a paso'}
+        </h3>
+        <div class="constructor__datos">
+          <label class="campo"
+            ><span>Título</span
+            ><input class="control" name="titulo" required value="${this.#titulo}"
+          /></label>
+          <label class="campo"
+            ><span>Asignatura</span
+            ><select class="control" name="asignatura">
+              ${this.#asignaturas.map(
+                (a) =>
+                  html`<option value="${a.id}" ${a.id === this.#asignatura ? html`selected` : ''}>
+                    ${a.nombre}
+                  </option>`,
+              )}
+            </select></label
+          >
+          <label class="campo"
+            ><span>Qué trabaja</span
+            ><input
+              class="control"
+              name="categoria"
+              required
+              value="${this.#categoria}"
+              placeholder="Las horas, emociones…"
+          /></label>
+        </div>
+        ${cuerpo}
+        <div class="dialogo__pie">
+          <button type="button" class="btn" data-cancelar>Cancelar</button>
+          <button type="submit" class="btn btn--primario">
+            ${icono('check-bold')} Guardar actividad
+          </button>
+        </div>
+      </form>`.valor;
+    }
+
+    #alPulsar(e: Event) {
+      const b = (e.target as Element).closest<HTMLButtonElement>('button');
+      if (!b || b.type === 'submit') return;
+      const d = b.dataset;
+      this.#leer();
+      if (d['masOpcion'] !== undefined) this.#preguntas[Number(d['masOpcion'])]?.opciones.push('');
+      else if (d['quitarPregunta'] !== undefined)
+        this.#preguntas.splice(Number(d['quitarPregunta']), 1);
+      else if (d['masPregunta'] !== undefined)
+        this.#preguntas.push({ enunciado: '', opciones: ['', ''], correcta: 0 });
+      else if (d['masPaso'] !== undefined) this.#pasos.push('');
+      else if (d['quitarPaso'] !== undefined) this.#pasos.splice(Number(d['quitarPaso']), 1);
+      else if (d['cancelar'] !== undefined) {
+        this.#tipo = undefined;
+        document
+          .querySelectorAll('[data-tipo]')
+          .forEach((x) => x.setAttribute('aria-pressed', 'false'));
+      } else return;
+      this.#pintar();
+    }
+
+    #guardar() {
+      this.#leer();
+      if (!this.#tipo) return;
+      const actividad: Actividad =
+        this.#tipo === 'elige'
+          ? {
+              tipo: 'elige',
+              preguntas: this.#preguntas.map((p) => ({
+                enunciado: p.enunciado,
+                opciones: p.opciones.map((texto, j) => ({ texto, correcta: j === p.correcta })),
+              })),
+            }
+          : { tipo: 'pasos', pasos: this.#pasos.map((texto) => ({ texto })) };
+      const id = nuevoId('propio');
+      cambiar((est) => {
+        est.creados.push({
+          id,
+          titulo: this.#titulo,
+          descripcion: `Creado por ${ESPECIALISTA.nombre}. ${this.#tipo === 'elige' ? `${this.#preguntas.length} preguntas.` : `${this.#pasos.length} pasos.`}`,
+          origen: 'propio',
+          autora: `${ESPECIALISTA.nombre} · ${ESPECIALISTA.rol}`,
+          tipo: this.#tipo === 'elige' ? 'juego' : 'secuencia',
+          asignatura: this.#asignatura,
+          categoria: this.#categoria,
+          perfiles: ['motriz', 'tea'],
+          idioma: 'es',
+          actividad,
+        });
+        let carpeta = est.carpetas.find((c) => c.id === 'c-creaciones');
+        if (!carpeta) {
+          carpeta = { id: 'c-creaciones', nombre: 'Mis creaciones', recursos: [] };
+          est.carpetas.unshift(carpeta);
+        }
+        carpeta.recursos.push(id);
+      });
+      notificar('Guardado en «Mis creaciones»');
+      this.innerHTML = html`<div class="tarjeta hecho">
+        ${icono('check-circle')}
+        <div>
+          <h3>«${this.#titulo}» está listo</h3>
+          <p class="silencio">Lo tienes en Mis favoritos › Mis creaciones.</p>
+        </div>
+        <div class="fila">
+          <a class="btn" href="${url(`/especialista/recursos/vista/?recurso=${id}`)}"
+            >${icono('play-fill')} Probar</a
+          >
+          <button type="button" class="btn btn--primario" data-asignar="${id}">
+            ${icono('plus-bold')} Asignar
+          </button>
+        </div>
+      </div>`.valor;
+      this.#tipo = undefined;
+      document
+        .querySelectorAll('[data-tipo]')
+        .forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    }
+  }
+  if (!customElements.get('px-crear')) customElements.define('px-crear', PxCrear);
+</script>
+
+<style>
+  .intro {
+    max-width: 62ch;
+    color: var(--pizarra);
+  }
+  .bloque {
+    display: grid;
+    gap: var(--e-4);
+  }
+  .tipos,
+  .plantillas {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: var(--e-4);
+  }
+  .tipo,
+  .plantilla {
+    display: grid;
+    justify-items: start;
+    gap: var(--e-2);
+    padding: var(--e-5);
+    border: 2.5px solid var(--tinta);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+    text-align: left;
+    box-shadow: 0 4px 0 var(--tinta);
+  }
+  .tipo :global(svg),
+  .plantilla__icono :global(svg) {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .tipo strong,
+  .plantilla strong {
+    font-family: var(--f-titulo);
+    font-size: var(--t-l);
+  }
+  .tipo span {
+    color: var(--pizarra);
+    font-size: var(--t-s);
+  }
+  .tipo[aria-pressed='true'] {
+    background: var(--sol);
+  }
+  .tipo--pronto,
+  .plantilla {
+    border-style: dashed;
+    border-color: var(--linea-fuerte);
+    box-shadow: none;
+  }
+  .tipo--pronto {
+    color: var(--pizarra-suave);
+  }
+  px-crear {
+    display: block;
+  }
+  px-crear :global(.constructor) {
+    display: grid;
+    gap: var(--e-4);
+  }
+  px-crear :global(.constructor__datos) {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: var(--e-3);
+  }
+  px-crear :global(.constructor__pieza) {
+    display: grid;
+    gap: var(--e-3);
+    padding: var(--e-4);
+    border: var(--borde);
+    border-radius: var(--r-l);
+    background: var(--papel);
+  }
+  px-crear :global(.constructor__pieza legend) {
+    padding-inline: 0.3rem;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+  }
+  px-crear :global(.constructor__opciones) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--e-2);
+  }
+  px-crear :global(.constructor__opcion) {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+  }
+  px-crear :global(.constructor__opcion .campo) {
+    flex: 1;
+  }
+  px-crear :global(.constructor__correcta input) {
+    width: 1.4rem;
+    height: 1.4rem;
+    accent-color: var(--exito);
+  }
+  px-crear :global(.constructor__pasos) {
+    display: grid;
+    gap: var(--e-2);
+    padding-left: 0;
+    list-style: none;
+  }
+  px-crear :global(.constructor__pasos li) {
+    display: flex;
+    align-items: end;
+    gap: var(--e-2);
+  }
+  px-crear :global(.constructor__pasos .campo) {
+    flex: 1;
+  }
+  px-crear :global(.hecho) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-4);
+    background: var(--exito-claro);
+  }
+  px-crear :global(.hecho > svg) {
+    width: 2.5rem;
+    height: 2.5rem;
+    color: var(--exito);
+  }
+  px-crear :global(.hecho > div:first-of-type) {
+    flex: 1;
+  }
+  .plantilla__icono {
+    color: var(--pizarra-suave);
+  }
+  @media (width < 48rem) {
+    px-crear :global(.constructor__datos),
+    px-crear :global(.constructor__opciones) {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

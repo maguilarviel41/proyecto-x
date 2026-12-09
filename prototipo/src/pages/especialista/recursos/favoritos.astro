@@ -1,0 +1,196 @@
+---
+import Especialista from '@/layouts/Especialista.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { escritorio } from '@/lib/vistas';
+
+const catalogo = await obtenerCatalogo();
+const inicial = escritorio(
+  catalogo.semilla,
+  catalogo.asignaturas,
+  (id) => catalogo.recursos[id],
+  undefined,
+);
+---
+
+<Especialista titulo="Mis recursos favoritos" antetitulo="Recursos">
+  <p slot="subtitulo" class="intro">
+    Como el escritorio del ordenador: organiza tus recursos en carpetas a tu manera.
+  </p>
+  <px-favoritos class="favoritos">
+    <Fragment set:html={inicial.valor} />
+  </px-favoritos>
+
+  <dialog class="dialogo" id="dialogo-carpeta" aria-labelledby="dc-titulo">
+    <form method="dialog" class="dialogo__cuerpo">
+      <h2 id="dc-titulo">Nueva carpeta</h2>
+      <label class="campo">
+        <span>Nombre</span>
+        <input class="control" name="nombre" required maxlength="40" />
+      </label>
+      <div class="dialogo__pie">
+        <button class="btn" value="cancelar" formnovalidate>
+          Cancelar
+        </button>
+        <button class="btn btn--primario" value="ok">
+          Guardar
+        </button>
+      </div>
+    </form>
+  </dialog>
+</Especialista>
+
+<script>
+  import { alCambiar, buscarRecurso, cambiar, catalogo, leer, nuevoId } from '@/lib/demo/estado';
+  import { escritorio } from '@/lib/vistas';
+  import { notificar } from '@/scripts/avisos';
+
+  class PxFavoritos extends HTMLElement {
+    #abierta: string | undefined;
+    connectedCallback() {
+      this.pintar();
+      alCambiar(() => this.pintar());
+      this.addEventListener('click', (e) => this.alPulsar(e));
+    }
+    pintar() {
+      this.innerHTML = escritorio(
+        leer(),
+        catalogo().asignaturas,
+        buscarRecurso,
+        this.#abierta,
+      ).valor;
+    }
+    alPulsar(e: Event) {
+      const el = (e.target as Element).closest<HTMLElement>('button');
+      if (!el) return;
+      const d = el.dataset;
+      if (d['abrirCarpeta']) {
+        this.#abierta = d['abrirCarpeta'];
+        this.pintar();
+      } else if (d['nuevaCarpeta'] !== undefined) {
+        pedirNombre('Nueva carpeta', '', (nombre) => {
+          const id = nuevoId('c');
+          cambiar((est) => est.carpetas.push({ id, nombre, recursos: [] }));
+          this.#abierta = id;
+          this.pintar();
+        });
+      } else if (d['renombrar']) {
+        const id = d['renombrar'];
+        const actual = leer().carpetas.find((c) => c.id === id);
+        pedirNombre('Renombrar carpeta', actual?.nombre ?? '', (nombre) =>
+          cambiar((est) => {
+            const c = est.carpetas.find((x) => x.id === id);
+            if (c) c.nombre = nombre;
+          }),
+        );
+      } else if (d['borrarCarpeta']) {
+        const id = d['borrarCarpeta'];
+        const c = leer().carpetas.find((x) => x.id === id);
+        if (c && confirm(`¿Borrar la carpeta «${c.nombre}»? Los recursos no se borran.`)) {
+          this.#abierta = undefined;
+          cambiar((est) => {
+            est.carpetas = est.carpetas.filter((x) => x.id !== id);
+          });
+          notificar('Carpeta borrada');
+        }
+      } else if (d['quitarDe']) {
+        const carpeta = d['quitarDe'];
+        const recurso = d['recurso'];
+        cambiar((est) => {
+          const c = est.carpetas.find((x) => x.id === carpeta);
+          if (c) c.recursos = c.recursos.filter((r) => r !== recurso);
+        });
+        notificar('Quitado de la carpeta');
+      }
+    }
+  }
+
+  function pedirNombre(titulo: string, valor: string, alAceptar: (nombre: string) => void) {
+    const dialogo = document.getElementById('dialogo-carpeta') as HTMLDialogElement | null;
+    const form = dialogo?.querySelector('form');
+    const campo = form?.elements.namedItem('nombre') as HTMLInputElement | null;
+    const cabecera = dialogo?.querySelector('h2');
+    if (!dialogo || !campo || !cabecera) return;
+    cabecera.textContent = titulo;
+    campo.value = valor;
+    dialogo.addEventListener(
+      'close',
+      () => {
+        const nombre = campo.value.trim();
+        if (dialogo.returnValue === 'ok' && nombre) alAceptar(nombre);
+      },
+      { once: true },
+    );
+    dialogo.showModal();
+  }
+
+  if (!customElements.get('px-favoritos')) customElements.define('px-favoritos', PxFavoritos);
+</script>
+
+<style>
+  .intro {
+    color: var(--pizarra);
+  }
+  .favoritos {
+    display: grid;
+    gap: var(--e-6);
+  }
+  .favoritos :global(.carpetas) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: var(--e-3);
+    padding: var(--e-5);
+    border-radius: var(--r-xl);
+    background:
+      radial-gradient(circle at 1px 1px, rgb(30 43 58 / 0.1) 1.5px, transparent 0) 0 0 / 18px 18px,
+      var(--cielo-claro);
+  }
+  .favoritos :global(.carpeta) {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-1);
+    width: 100%;
+    padding: var(--e-3) var(--e-2);
+    border: 2px solid transparent;
+    border-radius: var(--r-l);
+    background: transparent;
+    font-weight: 700;
+    text-align: center;
+  }
+  .favoritos :global(.carpeta:hover) {
+    background: rgb(255 255 255 / 0.6);
+  }
+  .favoritos :global(.carpeta[aria-pressed='true']) {
+    border-color: var(--tinta);
+    background: var(--blanco);
+    box-shadow: 0 4px 0 var(--tinta);
+  }
+  .favoritos :global(.carpeta svg) {
+    width: 4rem;
+    height: 4rem;
+    color: #e0a21a;
+  }
+  .favoritos :global(.carpeta--nueva svg) {
+    color: var(--pizarra-suave);
+  }
+  .favoritos :global(.carpeta__n) {
+    min-width: 1.6rem;
+    padding: 0 0.4rem;
+    border-radius: var(--r-total);
+    background: var(--tinta);
+    color: var(--blanco);
+    font-size: var(--t-xs);
+  }
+  .favoritos :global(.abierta) {
+    display: grid;
+    gap: var(--e-4);
+  }
+  .favoritos :global(.abierta__cabecera) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-2);
+  }
+  .favoritos :global(.abierta__cabecera h2) {
+    margin-right: auto;
+  }
+</style>

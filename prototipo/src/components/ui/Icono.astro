@@ -1,0 +1,14 @@
+---
+import { icono } from '@/design/icono';
+import type { NombreIcono } from '@/design/iconos';
+
+interface Props {
+  nombre: NombreIcono;
+  /** Solo si el icono va solo y dice algo: si hay texto al lado, déjalo vacío. */
+  etiqueta?: string;
+  class?: string;
+}
+const { nombre, etiqueta, class: clase } = Astro.props;
+---
+
+<Fragment set:html={icono(nombre, { etiqueta, clase }).valor} />

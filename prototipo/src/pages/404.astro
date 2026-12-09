@@ -1,0 +1,29 @@
+---
+import Icono from '@/components/ui/Icono.astro';
+import Marca from '@/components/ui/Marca.astro';
+import Base from '@/layouts/Base.astro';
+import { url } from '@/lib/rutas';
+---
+
+<Base titulo="No encontrado">
+  <main class="nada">
+    <Marca tamano="l" />
+    <h1>Esta pantalla todavía no existe</h1>
+    <p class="silencio">Es un prototipo: hay partes que aún no están dibujadas.</p>
+    <a class="btn btn--primario" href={url('/')}>
+      <Icono nombre="house" /> Volver al inicio
+    </a>
+  </main>
+</Base>
+
+<style>
+  .nada {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: var(--e-4);
+    min-height: 100dvh;
+    padding: var(--e-5);
+    text-align: center;
+  }
+</style>

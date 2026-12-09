@@ -1,0 +1,271 @@
+---
+/**
+ * Entrada del alumnado: sin email ni teclado. Toca tu cara y luego tus tres dibujos en orden.
+ * Es la "contraseña de imágenes" de docs/02_preguntas_abiertas.md.
+ */
+import { getCollection } from 'astro:content';
+
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Marca from '@/components/ui/Marca.astro';
+import type { NombreIcono } from '@/design/iconos';
+import Base from '@/layouts/Base.astro';
+import { url } from '@/lib/rutas';
+
+const alumnado = (await getCollection('alumnado')).sort((a, b) =>
+  a.data.nombre.localeCompare(b.data.nombre, 'es'),
+);
+const PICTOS: { icono: NombreIcono; nombre: string; color: string }[] = [
+  { icono: 'sun-fill', nombre: 'Sol', color: '#ffd66b' },
+  { icono: 'cat-fill', nombre: 'Gato', color: '#f7b98a' },
+  { icono: 'car-fill', nombre: 'Coche', color: '#9cccf6' },
+  { icono: 'flower-fill', nombre: 'Flor', color: '#f6bfd9' },
+  { icono: 'soccer-ball-fill', nombre: 'Pelota', color: '#e6e6e6' },
+  { icono: 'star-fill', nombre: 'Estrella', color: '#ffe285' },
+  { icono: 'tree-fill', nombre: 'Árbol', color: '#b2dfa9' },
+  { icono: 'fish-fill', nombre: 'Pez', color: '#99dfd5' },
+  { icono: 'moon-fill', nombre: 'Luna', color: '#cbbbee' },
+  { icono: 'ice-cream-fill', nombre: 'Helado', color: '#f8aeb0' },
+];
+const nombrePicto = Object.fromEntries(PICTOS.map((p) => [p.icono, p.nombre]));
+---
+
+<Base titulo="Entrar" cuerpo={{ class: 'cuerpo-alumno' }}>
+  <main class="login alu">
+    <header class="login__cabecera">
+      <a class="btn btn--fantasma" href={url('/')}>
+        <Icono nombre="arrow-left" /> Cambiar de perfil
+      </a>
+      <Marca tamano="s" />
+    </header>
+
+    <section class="paso" data-paso="quien" aria-labelledby="t-quien">
+      <h1 id="t-quien">¿Quién eres?</h1>
+      <ul role="list" class="caras">
+        {alumnado.map(({ id, data: a }) => (
+          <li>
+            <button
+              type="button"
+              class="pegatina cara"
+              data-alumno={id}
+              data-nombre={a.nombre}
+              data-clave={a.contrasena.join(',')}
+              data-pista={a.contrasena.map((p) => nombrePicto[p]).join(', ')}
+            >
+              <Avatar alumno={id} config={a.avatar} class="cara__avatar" />
+              {a.nombre}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="paso" data-paso="clave" aria-labelledby="t-clave" hidden>
+      <h1 id="t-clave">
+        <span data-hola></span> Toca tus tres dibujos
+      </h1>
+      <ol class="huecos" role="list" aria-label="Dibujos elegidos">
+        <li></li>
+        <li></li>
+        <li></li>
+      </ol>
+      <p class="mensaje" aria-live="assertive" data-mensaje></p>
+      <ul role="list" class="pictos">
+        {PICTOS.map((p) => (
+          <li>
+            <button
+              type="button"
+              class="pegatina picto"
+              data-picto={p.icono}
+              style={`--c: ${p.color}`}
+            >
+              <Icono nombre={p.icono} />
+              <span class="oculto-visual">{p.nombre}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div class="login__pie">
+        <button type="button" class="btn" data-otra>
+          <Icono nombre="arrow-left" /> No soy yo
+        </button>
+        <details class="pista">
+          <summary>Pista para la demo</summary>
+          <p data-pista></p>
+        </details>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script>
+  import { url } from '@/lib/rutas';
+  import { icono } from '@/design/icono';
+  import type { NombreIcono } from '@/design/iconos';
+
+  const pasoQuien = document.querySelector<HTMLElement>('[data-paso="quien"]');
+  const pasoClave = document.querySelector<HTMLElement>('[data-paso="clave"]');
+  const huecos = [...document.querySelectorAll<HTMLElement>('.huecos li')];
+  const mensaje = document.querySelector<HTMLElement>('[data-mensaje]');
+  let elegido: HTMLElement | undefined;
+  let pulsados: string[] = [];
+
+  const pintarHuecos = () =>
+    huecos.forEach((h, i) => {
+      const p = pulsados[i];
+      h.innerHTML = p ? icono(p as NombreIcono).valor : '';
+      h.classList.toggle('lleno', Boolean(p));
+    });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-alumno]').forEach((b) =>
+    b.addEventListener('click', () => {
+      elegido = b;
+      pulsados = [];
+      pintarHuecos();
+      document.querySelector('[data-hola]')!.textContent = `¡Hola, ${b.dataset['nombre']}!`;
+      document.querySelector('p[data-pista]')!.textContent = b.dataset['pista'] ?? '';
+      if (mensaje) mensaje.textContent = '';
+      pasoQuien!.hidden = true;
+      pasoClave!.hidden = false;
+      pasoClave!.querySelector('h1')?.setAttribute('tabindex', '-1');
+      pasoClave!.querySelector<HTMLElement>('h1')?.focus();
+    }),
+  );
+
+  document.querySelector('[data-otra]')?.addEventListener('click', () => {
+    pasoClave!.hidden = true;
+    pasoQuien!.hidden = false;
+    elegido?.focus();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-picto]').forEach((b) =>
+    b.addEventListener('click', () => {
+      if (!elegido || pulsados.length >= 3) return;
+      pulsados.push(b.dataset['picto'] ?? '');
+      pintarHuecos();
+      if (pulsados.length < 3) return;
+      if (pulsados.join(',') === elegido.dataset['clave']) {
+        if (mensaje) mensaje.textContent = '¡Muy bien! Entrando…';
+        setTimeout(() => location.assign(url(`/alumno/${elegido?.dataset['alumno']}/`)), 500);
+      } else {
+        if (mensaje) mensaje.textContent = 'Casi. Vuelve a probar.';
+        setTimeout(() => {
+          pulsados = [];
+          pintarHuecos();
+        }, 900);
+      }
+    }),
+  );
+</script>
+
+<style>
+  .login {
+    display: grid;
+    align-content: start;
+    gap: var(--e-6);
+    min-height: 100dvh;
+    padding: var(--e-4) clamp(1rem, 4vw, 3rem) var(--e-7);
+    background:
+      radial-gradient(circle at 1px 1px, rgb(30 43 58 / 0.08) 1.5px, transparent 0) 0 0 / 22px 22px,
+      var(--cielo-claro);
+  }
+  .login__cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .paso {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-6);
+    text-align: center;
+  }
+  .paso[hidden] {
+    display: none;
+  }
+  .paso h1 {
+    font-size: var(--t-3xl);
+  }
+  .paso h1:focus {
+    outline: none;
+  }
+  .caras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: var(--e-5);
+    width: min(100%, 56rem);
+  }
+  .cara {
+    --c: var(--blanco);
+    width: 100%;
+    font-size: var(--t-xl);
+  }
+  .cara :global(.cara__avatar) {
+    width: 7.5rem;
+    border: var(--trazo);
+    border-radius: 50%;
+  }
+  .huecos {
+    display: flex;
+    gap: var(--e-4);
+  }
+  .huecos li {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border: 3px dashed var(--pizarra-suave);
+    border-radius: var(--r-l);
+    background: rgb(255 255 255 / 0.6);
+  }
+  .huecos li.lleno {
+    border-style: solid;
+    border-color: var(--tinta);
+    background: var(--blanco);
+  }
+  .huecos li :global(svg) {
+    width: 3rem;
+    height: 3rem;
+  }
+  .mensaje {
+    min-height: 2rem;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    font-size: var(--t-xl);
+  }
+  .pictos {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 7.5rem));
+    gap: var(--e-4);
+  }
+  .picto {
+    aspect-ratio: 1;
+    width: 100%;
+    min-height: 0;
+    padding: var(--e-3);
+  }
+  .picto :global(svg) {
+    width: 70%;
+    height: 70%;
+  }
+  .login__pie {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-4);
+    align-items: center;
+    justify-content: center;
+  }
+  .pista {
+    font-size: var(--t-s);
+    color: var(--pizarra);
+  }
+  .pista summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+  @media (width < 40rem) {
+    .pictos {
+      grid-template-columns: repeat(3, minmax(0, 6rem));
+    }
+  }
+</style>

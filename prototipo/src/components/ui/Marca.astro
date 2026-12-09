@@ -1,0 +1,51 @@
+---
+import { MARCA } from '@/config';
+import Ilustracion from './Ilustracion.astro';
+
+interface Props {
+  tamano?: 's' | 'm' | 'l';
+  href?: string;
+}
+const { tamano = 'm', href } = Astro.props;
+const Etiqueta = href ? 'a' : 'span';
+---
+
+<Etiqueta class:list={['marca', `marca--${tamano}`]} href={href}>
+  <Ilustracion nombre="marca" class="marca__dibujo" />
+  <span class="marca__nombre">{MARCA.nombre}</span>
+</Etiqueta>
+
+<style>
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--tinta);
+    text-decoration: none;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .marca :global(.marca__dibujo) {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+  .marca--l {
+    gap: 1rem;
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+  .marca--l :global(.marca__dibujo) {
+    width: 1.5em;
+    height: 1.5em;
+  }
+  .marca--m {
+    font-size: 1.25rem;
+  }
+  .marca--s {
+    font-size: 1rem;
+  }
+  .marca--s :global(.marca__dibujo) {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+</style>

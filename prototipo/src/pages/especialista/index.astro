@@ -1,0 +1,247 @@
+---
+import { getCollection } from 'astro:content';
+
+import Seguimiento from '@/components/especialista/Seguimiento.astro';
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import { DIAS, ESPECIALISTA } from '@/config';
+import Especialista from '@/layouts/Especialista.astro';
+import { diaLectivo, fechaLarga } from '@/lib/fechas';
+import { url } from '@/lib/rutas';
+
+const ahora = new Date();
+const { dia, esHoy } = diaLectivo(ahora);
+const [sesiones, alumnado] = await Promise.all([
+  getCollection('sesiones'),
+  getCollection('alumnado'),
+]);
+const porId = new Map(alumnado.map((a) => [a.id, a]));
+const deHoy = sesiones
+  .filter((s) => s.data.dia === dia)
+  .sort((a, b) => a.data.inicio.localeCompare(b.data.inicio));
+const titular = esHoy ? `Hoy, ${fechaLarga(ahora)}` : `El ${DIAS[dia - 1]?.toLowerCase()}`;
+---
+
+<Especialista titulo={`Bienvenida de nuevo, ${ESPECIALISTA.nombre}`} antetitulo={fechaLarga(ahora)}>
+  <div class="inicio">
+    <section class="tarjeta hoy-esp" aria-labelledby="t-hoy">
+      <div class="seccion-cabecera">
+        <h2 id="t-hoy">¿Qué nos depara el día?</h2>
+        <a class="btn btn--s btn--fantasma" href={url('/especialista/agenda/')}>
+          Agenda <Icono nombre="arrow-right" />
+        </a>
+      </div>
+      <p class="silencio">{titular}</p>
+      <ol role="list" class="sesiones">
+        {deHoy.map(({ data: s }) => {
+          const alumnos = s.alumnado.map((r) => porId.get(r.id)).filter((a) => a !== undefined);
+          const enlace =
+            alumnos.length === 1 ? url(`/especialista/alumnado/${alumnos[0]?.id}/`) : undefined;
+          const Contenedor = enlace ? 'a' : 'div';
+          return (
+            <li>
+              <Contenedor class:list={['sesion', `sesion--${s.tipo}`]} href={enlace}>
+                <span class="sesion__hora">
+                  {s.inicio}
+                  <span class="silencio">{s.fin}</span>
+                </span>
+                <span class="sesion__caras" aria-hidden="true">
+                  {alumnos.length ? (
+                    alumnos.map((a) => (
+                      <Avatar alumno={a.id} config={a.data.avatar} class="sesion__cara" />
+                    ))
+                  ) : (
+                    <span class="sesion__icono">
+                      <Icono
+                        nombre={
+                          s.tipo === 'familia'
+                            ? 'house-line'
+                            : s.tipo === 'preparacion'
+                              ? 'paint-brush'
+                              : 'users'
+                        }
+                      />
+                    </span>
+                  )}
+                </span>
+                <span class="sesion__texto">
+                  <strong>{s.titulo}</strong>
+                  <span class="silencio">{s.lugar}</span>
+                </span>
+                {enlace && <Icono nombre="caret-right" class="sesion__flecha" />}
+              </Contenedor>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+
+    <section class="tarjeta" aria-labelledby="t-reciente">
+      <div class="seccion-cabecera">
+        <h2 id="t-reciente">Lo último de tu alumnado</h2>
+      </div>
+      <p class="silencio">Lo que han hecho en la app, en el cole y en casa.</p>
+      <Seguimiento limite={5} />
+    </section>
+
+    <section class="atajos" aria-label="Atajos">
+      <button type="button" class="atajo" data-asignar="" style="--c: var(--cielo-claro)">
+        <Icono nombre="plus-bold" />
+        <span>
+          <strong>Asignar un recurso</strong>
+          <span>A un alumno, en una asignatura</span>
+        </span>
+      </button>
+      <a class="atajo" href={url('/especialista/recursos/crear/')} style="--c: var(--sol-claro)">
+        <Icono nombre="paint-brush" />
+        <span>
+          <strong>Crear un recurso</strong>
+          <span>Plantillas y actividades</span>
+        </span>
+      </a>
+      <a
+        class="atajo"
+        href={url('/especialista/recursos/comunidad/')}
+        style="--c: var(--lila-claro)"
+      >
+        <Icono nombre="users" />
+        <span>
+          <strong>Comunidad</strong>
+          <span>Lo que comparten otras especialistas</span>
+        </span>
+      </a>
+    </section>
+  </div>
+</Especialista>
+
+<style>
+  .inicio {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: var(--e-5);
+    align-items: start;
+  }
+  .inicio > .tarjeta {
+    display: grid;
+    gap: var(--e-3);
+  }
+  .seccion-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--e-3);
+  }
+  .sesiones {
+    display: grid;
+    gap: var(--e-2);
+    margin-top: var(--e-2);
+  }
+  .sesion {
+    display: grid;
+    grid-template-columns: 3.5rem auto 1fr auto;
+    align-items: center;
+    gap: var(--e-3);
+    padding: var(--e-3);
+    border-radius: var(--r-m);
+    background: var(--papel);
+    color: inherit;
+    text-decoration: none;
+    border-left: 5px solid var(--cielo);
+  }
+  a.sesion:hover {
+    background: var(--cielo-claro);
+  }
+  .sesion--coordinacion,
+  .sesion--preparacion {
+    border-left-color: var(--lila);
+  }
+  .sesion--familia {
+    border-left-color: var(--sol);
+  }
+  .sesion__hora {
+    display: grid;
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    line-height: 1.2;
+  }
+  .sesion__hora .silencio {
+    font-size: var(--t-xs);
+    font-weight: 700;
+  }
+  .sesion__caras {
+    display: flex;
+  }
+  .sesion__caras :global(.sesion__cara) {
+    width: 2.75rem;
+    border: 2.5px solid var(--tinta);
+    border-radius: 50%;
+  }
+  .sesion__caras :global(.sesion__cara + .sesion__cara) {
+    margin-left: -0.9rem;
+  }
+  .sesion__icono {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+    background: var(--blanco);
+    border: 2px dashed var(--linea-fuerte);
+    color: var(--pizarra);
+  }
+  .sesion__icono :global(svg) {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  .sesion__texto {
+    display: grid;
+    line-height: 1.3;
+  }
+  .sesion__texto .silencio {
+    font-size: var(--t-s);
+  }
+  .sesion :global(.sesion__flecha) {
+    color: var(--pizarra-suave);
+  }
+  .atajos {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--e-4);
+  }
+  .atajo {
+    display: flex;
+    align-items: center;
+    gap: var(--e-4);
+    padding: var(--e-4) var(--e-5);
+    border: 2.5px solid var(--tinta);
+    border-radius: var(--r-l);
+    background: var(--c);
+    color: var(--tinta);
+    text-align: left;
+    text-decoration: none;
+    box-shadow: 0 4px 0 var(--tinta);
+    transition: transform var(--dur) var(--ease);
+  }
+  .atajo:hover {
+    transform: translateY(-2px);
+  }
+  .atajo > :global(svg) {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+  }
+  .atajo > span {
+    display: grid;
+    font-size: var(--t-s);
+  }
+  .atajo strong {
+    font-family: var(--f-titulo);
+    font-size: var(--t-m);
+  }
+  @media (width < 75rem) {
+    .inicio {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

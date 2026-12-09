@@ -1,0 +1,56 @@
+---
+/** Pestaña "Materias" de la ficha: lo asignado a un alumno por asignatura, con añadir y quitar. */
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { materiasAlumno } from '@/lib/vistas';
+
+interface Props {
+  alumno: string;
+}
+const { alumno } = Astro.props;
+const catalogo = await obtenerCatalogo();
+const inicial = materiasAlumno(alumno, catalogo.semilla, catalogo, (id) => catalogo.recursos[id]);
+---
+
+<px-materias data-alumno={alumno}>
+  <Fragment set:html={inicial.valor} />
+</px-materias>
+
+<script>
+  import { alCambiar, buscarRecurso, cambiar, catalogo, leer } from '@/lib/demo/estado';
+  import { materiasAlumno } from '@/lib/vistas';
+  import { notificar } from '@/scripts/avisos';
+
+  class PxMaterias extends HTMLElement {
+    #soltar?: () => void;
+    connectedCallback() {
+      this.pintar();
+      this.#soltar = alCambiar(() => this.pintar());
+      this.addEventListener('click', (e) => {
+        const boton = (e.target as Element).closest<HTMLElement>('[data-quitar-asignacion]');
+        if (!boton) return;
+        const id = boton.dataset['quitarAsignacion'];
+        const titulo = buscarRecurso(
+          leer().asignaciones.find((a) => a.id === id)?.recurso ?? '',
+        )?.titulo;
+        cambiar((estado) => {
+          estado.asignaciones = estado.asignaciones.filter((a) => a.id !== id);
+        });
+        notificar(`Quitado: ${titulo ?? 'tarea'}`);
+      });
+    }
+    disconnectedCallback() {
+      this.#soltar?.();
+    }
+    pintar() {
+      const alumno = this.dataset['alumno'] ?? '';
+      this.innerHTML = materiasAlumno(alumno, leer(), catalogo(), buscarRecurso).valor;
+    }
+  }
+  if (!customElements.get('px-materias')) customElements.define('px-materias', PxMaterias);
+</script>
+
+<style>
+  px-materias {
+    display: block;
+  }
+</style>

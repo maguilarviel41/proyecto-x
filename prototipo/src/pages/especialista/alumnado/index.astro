@@ -1,0 +1,173 @@
+---
+import { getCollection } from 'astro:content';
+
+import Avatar from '@/components/ui/Avatar.astro';
+import Icono from '@/components/ui/Icono.astro';
+import { NOMBRE_ACCESO, NOMBRE_PERFIL } from '@/config';
+import Especialista from '@/layouts/Especialista.astro';
+import { url } from '@/lib/rutas';
+
+const alumnado = (await getCollection('alumnado')).sort((a, b) =>
+  a.data.nombre.localeCompare(b.data.nombre, 'es'),
+);
+const tareas = (n: number) => (n === 1 ? '1 tarea asignada' : `${n} tareas asignadas`);
+---
+
+<Especialista titulo="Alumnado" antetitulo={`${alumnado.length} alumnos`}>
+  <button
+    slot="acciones"
+    type="button"
+    class="btn btn--primario"
+    disabled
+    title="En la demo el alumnado es fijo"
+  >
+    <Icono nombre="plus-bold" /> Añadir alumno
+  </button>
+
+  <div class="filtros" role="search">
+    <label class="buscador">
+      <Icono nombre="magnifying-glass" />
+      <span class="oculto-visual">Buscar por nombre o grupo</span>
+      <input class="control" type="search" placeholder="Buscar por nombre o grupo" data-buscar />
+    </label>
+    <fieldset class="segmentos">
+      <legend class="oculto-visual">Perfil de apoyo</legend>
+      <label>
+        <input type="radio" name="perfil" value="" checked /> Todos
+      </label>
+      <label>
+        <input type="radio" name="perfil" value="motriz" /> Motriz
+      </label>
+      <label>
+        <input type="radio" name="perfil" value="tea" /> TEA
+      </label>
+    </fieldset>
+  </div>
+
+  <ul role="list" class="alumnado">
+    {alumnado.map(({ id, data: a }) => (
+      <li data-perfil={a.perfil} data-texto={`${a.nombre} ${a.grupo} ${a.curso}`.toLowerCase()}>
+        <a class="alumno" href={url(`/especialista/alumnado/${id}/`)}>
+          <Avatar alumno={id} config={a.avatar} class="alumno__avatar" />
+          <span class="alumno__datos">
+            <strong class="alumno__nombre">{a.nombre}</strong>
+            <span class="silencio">
+              {a.curso} · {a.grupo} · {a.edad} años
+            </span>
+            <span class="fila">
+              <span class="chip chip--lila">Perfil {NOMBRE_PERFIL[a.perfil]}</span>
+              <span class="chip chip--cielo">
+                <Icono nombre="hand-tap" />
+                <px-dato data-tipo="acceso" data-alumno={id}>
+                  {NOMBRE_ACCESO[a.acceso]}
+                </px-dato>
+              </span>
+            </span>
+            <span class="alumno__tareas">
+              <Icono nombre="list-checks" />
+              <px-dato data-tipo="tareas" data-alumno={id}>
+                {tareas(a.asignaciones.length)}
+              </px-dato>
+            </span>
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+  <p class="vacio" hidden data-sin-resultados>
+    No hay nadie con ese nombre o grupo.
+  </p>
+</Especialista>
+
+<script>
+  import '@/scripts/datos-vivos';
+
+  const buscar = document.querySelector<HTMLInputElement>('[data-buscar]');
+  const radios = document.querySelectorAll<HTMLInputElement>('input[name="perfil"]');
+  const items = document.querySelectorAll<HTMLElement>('.alumnado > li');
+  const sinResultados = document.querySelector<HTMLElement>('[data-sin-resultados]');
+
+  const filtrar = () => {
+    const texto = buscar?.value.trim().toLowerCase() ?? '';
+    const perfil = [...radios].find((r) => r.checked)?.value ?? '';
+    let visibles = 0;
+    items.forEach((li) => {
+      const ok =
+        (!texto || (li.dataset['texto'] ?? '').includes(texto)) &&
+        (!perfil || li.dataset['perfil'] === perfil);
+      li.hidden = !ok;
+      if (ok) visibles++;
+    });
+    if (sinResultados) sinResultados.hidden = visibles > 0;
+  };
+  buscar?.addEventListener('input', filtrar);
+  radios.forEach((r) => r.addEventListener('change', filtrar));
+</script>
+
+<style>
+  .filtros {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-3);
+    align-items: center;
+  }
+  .alumnado {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--e-4);
+  }
+  .alumnado > li[hidden] {
+    display: none;
+  }
+  .alumno {
+    display: flex;
+    gap: var(--e-4);
+    align-items: center;
+    height: 100%;
+    padding: var(--e-4);
+    border: var(--borde);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+    color: inherit;
+    text-decoration: none;
+    box-shadow: var(--sombra-suave);
+    transition:
+      transform var(--dur) var(--ease),
+      border-color var(--dur) var(--ease);
+  }
+  .alumno:hover {
+    transform: translateY(-2px);
+    border-color: var(--cielo-fuerte);
+  }
+  .alumno :global(.alumno__avatar) {
+    flex: none;
+    width: 6rem;
+    border: 3px solid var(--tinta);
+    border-radius: 50%;
+  }
+  .alumno__datos {
+    display: grid;
+    gap: var(--e-1);
+  }
+  .alumno__nombre {
+    font-family: var(--f-titulo);
+    font-size: var(--t-xl);
+    line-height: 1.1;
+  }
+  .alumno__datos .silencio {
+    font-size: var(--t-s);
+  }
+  .alumno__tareas {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--e-1);
+    margin-top: var(--e-1);
+    color: var(--cielo-hondo);
+    font-weight: 700;
+    font-size: var(--t-s);
+  }
+  .alumno__tareas :global(svg) {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+</style>

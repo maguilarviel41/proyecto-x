@@ -1,0 +1,78 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Avatar from '@/components/ui/Avatar.astro';
+import Ilustracion from '@/components/ui/Ilustracion.astro';
+import Alumno from '@/layouts/Alumno.astro';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id, data: a } = Astro.props.alumno;
+const botones = [
+  { href: 'horario/', texto: 'Horario', dibujo: 'horario', color: 'var(--cielo)' },
+  { href: 'agenda/', texto: 'Agenda', dibujo: 'agenda', color: 'var(--sol)' },
+  { href: 'asignaturas/', texto: 'Asignaturas', dibujo: 'asignaturas', color: 'var(--lila)' },
+] as const;
+---
+
+<Alumno alumno={id} titulo="Inicio" inicio>
+  <section class="hola" aria-labelledby="t-hola">
+    <Avatar alumno={id} config={a.avatar} class="hola__avatar" />
+    <h1 id="t-hola">¡Hola, {a.nombre}!</h1>
+  </section>
+  <nav aria-label="¿Qué quieres ver?">
+    <ul role="list" class="botones">
+      {botones.map((b) => (
+        <li>
+          <a
+            class="pegatina boton-inicio"
+            href={url(`/alumno/${id}/${b.href}`)}
+            style={`--c: ${b.color}`}
+          >
+            <Ilustracion nombre={b.dibujo} class="boton-inicio__dibujo" />
+            {b.texto}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+</Alumno>
+
+<style>
+  .hola {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-4);
+    padding-top: var(--e-4);
+  }
+  .hola :global(.hola__avatar) {
+    width: clamp(9rem, 22vh, 13rem);
+    border: 4px solid var(--tinta);
+    border-radius: 50%;
+    box-shadow: 0 8px 0 var(--tinta);
+  }
+  .hola h1 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+  }
+  .botones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--e-6);
+  }
+  .boton-inicio {
+    min-height: 15rem;
+    font-size: var(--t-2xl);
+  }
+  .boton-inicio :global(.boton-inicio__dibujo) {
+    width: 7rem;
+    height: 7rem;
+  }
+</style>

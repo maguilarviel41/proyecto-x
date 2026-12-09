@@ -1,0 +1,114 @@
+/*
+ * Proyecto X · tokens de diseño
+ *
+ * La paleta sale de los bocetos de Canva de Blanca y Silvia: el azul cielo del menú (#ADD6F8),
+ * el amarillo cálido (#FFBD3E), el crema, el gris pizarra (#394C60) y el lila.
+ * Todas las parejas texto/fondo que se usan cumplen WCAG AA (4,5:1); las comprobaciones están
+ * en tests/accesibilidad.spec.ts.
+ */
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* Superficies */
+    --papel: #fffaf0;
+    --papel-2: #fff3dc;
+    --blanco: #ffffff;
+    --linea: #e8dfcc;
+    --linea-fuerte: #cfc2a6;
+
+    /* Texto */
+    --tinta: #1e2b3a;
+    --pizarra: #394c60;
+    --pizarra-suave: #56677a;
+
+    /* Marca (de los bocetos) */
+    --cielo: #add6f8;
+    --cielo-claro: #e1f0fd;
+    --cielo-fuerte: #2c66a8;
+    --cielo-hondo: #1d4a7e;
+    --sol: #ffbd3e;
+    --sol-claro: #ffeac0;
+    --sol-oscuro: #7a4e00;
+    --crema: #fdf9b4;
+    --lila: #c9b0d6;
+    --lila-claro: #f1e9f6;
+    --lila-oscuro: #5d3b73;
+
+    /* Estados */
+    --exito: #1f6e43;
+    --exito-claro: #dcf2e3;
+    --aviso: #7a4e00;
+    --aviso-claro: #fff0cc;
+    --peligro: #a3241c;
+    --peligro-claro: #fde4e1;
+
+    /* Asignaturas: fondo pastel + sombra del mismo tono (botones "de pegatina") */
+    --mat: #9cccf6;
+    --mat-sombra: #4f8fca;
+    --cas: #f8aeb0;
+    --cas-sombra: #d4676b;
+    --med: #b2dfa9;
+    --med-sombra: #6aa85f;
+    --val: #ffca94;
+    --val-sombra: #d98b3d;
+    --ing: #cbbbee;
+    --ing-sombra: #8a72c9;
+    --pla: #ffe285;
+    --pla-sombra: #d1a823;
+    --ef: #99dfd5;
+    --ef-sombra: #43a596;
+    --vor: #f6bfd9;
+    --vor-sombra: #cf6f9e;
+
+    /* Tipografía */
+    --f-titulo: 'Nunito Variable', 'Nunito', ui-rounded, system-ui, sans-serif;
+    --f-texto:
+      'Atkinson Hyperlegible Next Variable', 'Atkinson Hyperlegible', system-ui, sans-serif;
+    --t-xs: 0.8125rem;
+    --t-s: 0.9375rem;
+    --t-m: 1.0625rem;
+    --t-l: 1.25rem;
+    --t-xl: 1.625rem;
+    --t-2xl: 2.125rem;
+    --t-3xl: clamp(2.25rem, 4vw, 3.25rem);
+
+    /* Espaciado (escala de 4 px) */
+    --e-1: 0.25rem;
+    --e-2: 0.5rem;
+    --e-3: 0.75rem;
+    --e-4: 1rem;
+    --e-5: 1.5rem;
+    --e-6: 2rem;
+    --e-7: 3rem;
+    --e-8: 4rem;
+
+    /* Formas */
+    --r-s: 10px;
+    --r-m: 16px;
+    --r-l: 24px;
+    --r-xl: 32px;
+    --r-total: 999px;
+    --borde: 1.5px solid var(--linea);
+    --trazo: 3px solid var(--tinta);
+
+    /* Elevación */
+    --sombra-suave: 0 1px 0 rgb(30 43 58 / 0.04), 0 10px 28px -16px rgb(30 43 58 / 0.28);
+    --sombra-flotante: 0 24px 60px -20px rgb(30 43 58 / 0.4);
+
+    /* Movimiento */
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --rebote: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --dur: 180ms;
+
+    /* Tamaño mínimo de lo que se toca. El alumnado con discapacidad motriz lo sube (ver data-acceso). */
+    --toque: 44px;
+    --enfoque: 3px solid var(--cielo-fuerte);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --dur: 0ms;
+    }
+  }
+}

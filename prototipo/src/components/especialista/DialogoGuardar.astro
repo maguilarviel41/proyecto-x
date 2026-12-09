@@ -1,0 +1,122 @@
+---
+/** Diálogo "Guardar en favoritos": elegir carpeta o crear una. Se abre con data-guardar="idRecurso". */
+import Icono from '@/components/ui/Icono.astro';
+---
+
+<dialog class="dialogo" id="dialogo-guardar" aria-labelledby="dg-titulo">
+  <form method="dialog" class="dialogo__cuerpo">
+    <h2 id="dg-titulo">Guardar en favoritos</h2>
+    <p class="silencio" data-dg-recurso></p>
+    <fieldset class="dg-carpetas">
+      <legend class="oculto-visual">Carpeta</legend>
+      <div data-dg-lista></div>
+      <label class="dg-carpeta dg-nueva">
+        <input type="radio" name="carpeta" value="__nueva" />
+        <span class="oculto-visual">Nueva carpeta</span>
+        <Icono nombre="folder-simple-plus" />
+        <input class="control" type="text" name="nueva" placeholder="Nueva carpeta…" />
+      </label>
+    </fieldset>
+    <div class="dialogo__pie">
+      <button class="btn" value="cancelar" formnovalidate>
+        Cancelar
+      </button>
+      <button class="btn btn--primario" value="ok">
+        <Icono nombre="heart-fill" /> Guardar
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { icono } from '@/design/icono';
+  import { buscarRecurso, cambiar, leer, nuevoId } from '@/lib/demo/estado';
+  import { escapar } from '@/lib/html';
+  import { notificar } from '@/scripts/avisos';
+
+  const dialogo = document.getElementById('dialogo-guardar') as HTMLDialogElement | null;
+  const form = dialogo?.querySelector('form');
+  let recurso = '';
+
+  if (dialogo && form) {
+    const lista = form.querySelector<HTMLElement>('[data-dg-lista]');
+    const nombreRecurso = form.querySelector<HTMLElement>('[data-dg-recurso]');
+    const nueva = form.elements.namedItem('nueva') as HTMLInputElement;
+
+    nueva.addEventListener('focus', () => {
+      const radio = form.querySelector<HTMLInputElement>('input[value="__nueva"]');
+      if (radio) radio.checked = true;
+    });
+
+    document.addEventListener('click', (e) => {
+      const boton = (e.target as Element).closest<HTMLElement>('[data-guardar]');
+      if (!boton || !lista || !nombreRecurso) return;
+      recurso = boton.dataset['guardar'] ?? '';
+      nombreRecurso.textContent = buscarRecurso(recurso)?.titulo ?? '';
+      lista.innerHTML = leer()
+        .carpetas.map((c, i) => {
+          const ya = c.recursos.includes(recurso);
+          return `<label class="dg-carpeta"><input type="radio" name="carpeta" value="${escapar(c.id)}" ${i === 0 ? 'checked' : ''}/>${icono('folder-simple').valor}<span>${escapar(c.nombre)}</span>${ya ? '<span class="chip chip--exito">Ya está</span>' : ''}</label>`;
+        })
+        .join('');
+      nueva.value = '';
+      dialogo.showModal();
+    });
+
+    dialogo.addEventListener('close', () => {
+      if (dialogo.returnValue !== 'ok' || !recurso) return;
+      const elegida = (form.elements.namedItem('carpeta') as RadioNodeList).value;
+      let nombre = '';
+      cambiar((e) => {
+        let carpeta = e.carpetas.find((c) => c.id === elegida);
+        if (elegida === '__nueva' || !carpeta) {
+          carpeta = { id: nuevoId('c'), nombre: nueva.value.trim() || 'Sin nombre', recursos: [] };
+          e.carpetas.push(carpeta);
+        }
+        if (!carpeta.recursos.includes(recurso)) carpeta.recursos.push(recurso);
+        nombre = carpeta.nombre;
+      });
+      notificar(`Guardado en «${nombre}»`);
+    });
+  }
+</script>
+
+<style>
+  .dg-carpetas {
+    display: grid;
+    gap: var(--e-2);
+    padding: 0;
+    border: 0;
+  }
+  .dg-carpetas [data-dg-lista] {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .dg-carpetas :global(.dg-carpeta) {
+    display: flex;
+    align-items: center;
+    gap: var(--e-3);
+    min-height: var(--toque);
+    padding: var(--e-2) var(--e-3);
+    border: var(--borde);
+    border-radius: var(--r-m);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .dg-carpetas :global(.dg-carpeta:has(input:checked)) {
+    border-color: var(--cielo-fuerte);
+    background: var(--cielo-claro);
+  }
+  .dg-carpetas :global(.dg-carpeta svg) {
+    width: 1.4rem;
+    height: 1.4rem;
+    color: var(--sol-oscuro);
+  }
+  .dg-carpetas :global(.dg-carpeta .chip) {
+    margin-left: auto;
+  }
+  .dg-nueva .control {
+    min-height: 38px;
+    padding-block: 0.3rem;
+  }
+</style>

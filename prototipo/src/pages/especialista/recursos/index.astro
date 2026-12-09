@@ -1,0 +1,47 @@
+---
+import Filtros from '@/components/especialista/Filtros.astro';
+import Icono from '@/components/ui/Icono.astro';
+import Especialista from '@/layouts/Especialista.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+import { tarjetaRecurso } from '@/lib/vistas';
+
+const { recursos, asignaturas } = await obtenerCatalogo();
+const nuestros = Object.values(recursos).filter((r) => r.origen === 'nuestro');
+const categorias = [...new Set(nuestros.map((r) => r.categoria))].sort((a, b) =>
+  a.localeCompare(b, 'es'),
+);
+---
+
+<Especialista titulo="Nuestro banco de recursos" antetitulo="Recursos">
+  <p slot="subtitulo" class="intro">
+    Hechos por nosotras: juegos, vídeos, experiencias e historias sociales, no solo fichas. Los que
+    llevan
+    <Icono nombre="play-fill" etiqueta="el símbolo de reproducir" /> se pueden probar ya en el
+    prototipo.
+  </p>
+  <Filtros asignaturas={Object.values(asignaturas)} categorias={categorias} />
+  <div class="recursos-rejilla" data-filtrable>
+    {nuestros.map((r) => (
+      <Fragment set:html={tarjetaRecurso(r, asignaturas[r.asignatura]).valor} />
+    ))}
+  </div>
+  <p class="vacio" data-sin-resultados hidden>
+    Nada con esos filtros. Prueba con otra palabra.
+  </p>
+</Especialista>
+
+<script>
+  import { activarFiltro } from '@/scripts/filtro-recursos';
+  activarFiltro();
+</script>
+
+<style>
+  .intro {
+    max-width: 62ch;
+    color: var(--pizarra);
+  }
+  .intro :global(svg) {
+    display: inline;
+    vertical-align: -0.15em;
+  }
+</style>

@@ -1,0 +1,69 @@
+---
+/** Barra de filtros de recursos (ver src/scripts/filtro-recursos.ts). */
+import Icono from '@/components/ui/Icono.astro';
+import type { Asignatura } from '@/lib/demo/tipos';
+
+interface Props {
+  asignaturas: Asignatura[];
+  categorias: string[];
+}
+const { asignaturas, categorias } = Astro.props;
+---
+
+<div class="filtros" data-filtros role="search">
+  <div class="filtros__fila">
+    <label class="buscador">
+      <Icono nombre="magnifying-glass" />
+      <span class="oculto-visual">Buscar recursos</span>
+      <input
+        class="control"
+        type="search"
+        placeholder="Buscar: sumas, emociones, accents…"
+        data-buscar
+      />
+    </label>
+    <label class="filtros__asig">
+      <span class="oculto-visual">Asignatura</span>
+      <select class="control" data-filtro="asignatura">
+        <option value="">Todas las asignaturas</option>
+        {asignaturas.map((a) => (
+          <option value={a.id}>{a.nombre}</option>
+        ))}
+      </select>
+    </label>
+    <span class="silencio filtros__contador" data-contador aria-live="polite"></span>
+  </div>
+  <div class="filtros__categorias" role="group" aria-label="Categoría">
+    {categorias.map((c) => (
+      <button type="button" class="filtro" data-categoria={c} aria-pressed="false">
+        {c}
+      </button>
+    ))}
+  </div>
+</div>
+
+<style>
+  .filtros {
+    display: grid;
+    gap: var(--e-3);
+  }
+  .filtros__fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--e-3);
+  }
+  .filtros__asig .control {
+    border-radius: var(--r-total);
+  }
+  .filtros__contador {
+    margin-left: auto;
+    font-weight: 700;
+    font-size: var(--t-s);
+  }
+  .filtros__categorias {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-2);
+  }
+</style>

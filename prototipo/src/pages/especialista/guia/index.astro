@@ -1,0 +1,51 @@
+---
+import { getCollection } from 'astro:content';
+
+import Icono from '@/components/ui/Icono.astro';
+import { NOMBRE_PERFIL, PERFILES_GUIA } from '@/config';
+import Especialista from '@/layouts/Especialista.astro';
+import { url } from '@/lib/rutas';
+
+const guias = await getCollection('guias');
+const paginas = (perfil: string) => guias.filter((g) => g.data.perfil === perfil).length;
+---
+
+<Especialista titulo="Guía de uso" antetitulo="Una por perfil de apoyo">
+  <ul role="list" class="guias">
+    {PERFILES_GUIA.map((g) => (
+      <li>
+        <a
+          class="pegatina guia"
+          href={url(`/especialista/guia/${g.perfil}/`)}
+          style={`--c: ${g.color}`}
+        >
+          <Icono nombre="book-open-text" />
+          <span>¿Cómo utilizarla con alumnado {g.texto}?</span>
+          <span class="chip">
+            {NOMBRE_PERFIL[g.perfil]} · {paginas(g.perfil)} páginas
+          </span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Especialista>
+
+<style>
+  .guias {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: var(--e-5);
+  }
+  .guia {
+    min-height: 14rem;
+    font-size: var(--t-xl);
+  }
+  .guia :global(svg) {
+    width: 3rem;
+    height: 3rem;
+  }
+  .guia .chip {
+    background: rgb(255 255 255 / 0.7);
+    color: var(--tinta);
+  }
+</style>

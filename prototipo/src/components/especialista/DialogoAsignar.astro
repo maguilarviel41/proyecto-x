@@ -1,0 +1,209 @@
+---
+/**
+ * Diálogo "Asignar". Se abre desde cualquier botón con data-asignar="idRecurso" (vacío = elegir),
+ * y opcionalmente data-alumno y data-asignatura para dejarlos elegidos.
+ * Lo asignado aparece al momento en la pantalla del alumno.
+ */
+import Icono from '@/components/ui/Icono.astro';
+import { obtenerCatalogo } from '@/lib/demo/catalogo';
+
+const { alumnado, asignaturas } = await obtenerCatalogo();
+---
+
+<dialog class="dialogo" id="dialogo-asignar" aria-labelledby="da-titulo">
+  <form method="dialog" class="dialogo__cuerpo">
+    <div class="fila da-cabecera">
+      <h2 id="da-titulo">Asignar un recurso</h2>
+      <button
+        class="btn btn--icono btn--fantasma"
+        value="cancelar"
+        formnovalidate
+        aria-label="Cerrar"
+      >
+        <Icono nombre="x" />
+      </button>
+    </div>
+    <label class="campo">
+      <span>Alumno o alumna</span>
+      <select class="control" name="alumno" required>
+        {Object.values(alumnado).map((a) => (
+          <option value={a.id}>
+            {a.nombre} · {a.grupo}
+          </option>
+        ))}
+      </select>
+    </label>
+    <label class="campo">
+      <span>Recurso</span>
+      <select class="control" name="recurso" required></select>
+    </label>
+    <div class="da-dos">
+      <label class="campo">
+        <span>Asignatura</span>
+        <select class="control" name="asignatura" required>
+          {Object.values(asignaturas).map((a) => (
+            <option value={a.id}>{a.nombre}</option>
+          ))}
+        </select>
+      </label>
+      <label class="campo">
+        <span>Apartado</span>
+        <select class="control" name="apartado" required></select>
+      </label>
+    </div>
+    <label class="da-casa">
+      <input type="checkbox" name="enCasa" />
+      <span>
+        <strong>También en casa</strong>
+        <span class="silencio">La familia lo verá y podrá hacerlo con su hijo o hija.</span>
+      </span>
+    </label>
+    <div class="dialogo__pie">
+      <button class="btn" value="cancelar" formnovalidate>
+        Cancelar
+      </button>
+      <button class="btn btn--primario" value="ok">
+        <Icono nombre="check-bold" /> Asignar
+      </button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { cambiar, catalogo, leer, nuevoId, todosLosRecursos } from '@/lib/demo/estado';
+  import { escapar } from '@/lib/html';
+  import { notificar } from '@/scripts/avisos';
+
+  const dialogo = document.getElementById('dialogo-asignar') as HTMLDialogElement | null;
+  const form = dialogo?.querySelector('form');
+
+  if (dialogo && form) {
+    const campo = (n: string) => form.elements.namedItem(n) as HTMLSelectElement;
+    const selRecurso = campo('recurso');
+    const selAsignatura = campo('asignatura');
+    const selApartado = campo('apartado');
+    const selAlumno = campo('alumno');
+    const casa = form.elements.namedItem('enCasa') as HTMLInputElement;
+
+    const pintarRecursos = () => {
+      const { asignaturas } = catalogo();
+      const grupos = Object.values(asignaturas).map((asig) => {
+        const opciones = todosLosRecursos()
+          .filter((r) => r.asignatura === asig.id && r.origen !== 'comunidad')
+          .concat(
+            todosLosRecursos().filter((r) => r.asignatura === asig.id && r.origen === 'comunidad'),
+          )
+          .map(
+            (r) =>
+              `<option value="${escapar(r.id)}">${escapar(r.titulo)}${r.origen === 'comunidad' ? ' (comunidad)' : r.origen === 'propio' ? ' (tuyo)' : ''}</option>`,
+          )
+          .join('');
+        return opciones ? `<optgroup label="${escapar(asig.nombre)}">${opciones}</optgroup>` : '';
+      });
+      selRecurso.innerHTML = grupos.join('');
+    };
+
+    const pintarApartados = () => {
+      const asig = catalogo().asignaturas[selAsignatura.value];
+      selApartado.innerHTML = (asig?.apartados ?? [])
+        .map((a) => `<option>${escapar(a)}</option>`)
+        .join('');
+    };
+
+    selRecurso.addEventListener('change', () => {
+      const r = todosLosRecursos().find((x) => x.id === selRecurso.value);
+      if (r) selAsignatura.value = r.asignatura;
+      pintarApartados();
+    });
+    selAsignatura.addEventListener('change', pintarApartados);
+
+    document.addEventListener('click', (e) => {
+      const boton = (e.target as Element).closest<HTMLElement>('[data-asignar]');
+      if (!boton) return;
+      pintarRecursos();
+      const { asignar: recurso, alumno, asignatura } = boton.dataset;
+      if (alumno) selAlumno.value = alumno;
+      if (recurso) {
+        selRecurso.value = recurso;
+        selRecurso.dispatchEvent(new Event('change'));
+      } else if (asignatura) {
+        selAsignatura.value = asignatura;
+        const primero = selRecurso.querySelector<HTMLOptionElement>(
+          `optgroup[label="${CSS.escape(catalogo().asignaturas[asignatura]?.nombre ?? '')}"] option`,
+        );
+        if (primero) selRecurso.value = primero.value;
+        pintarApartados();
+      }
+      casa.checked = false;
+      dialogo.showModal();
+    });
+
+    dialogo.addEventListener('close', () => {
+      if (dialogo.returnValue !== 'ok') return;
+      const alumno = selAlumno.value;
+      const recurso = selRecurso.value;
+      const asignatura = selAsignatura.value;
+      const nombre = catalogo().alumnado[alumno]?.nombre ?? '';
+      const nombreAsig = catalogo().asignaturas[asignatura]?.nombre ?? '';
+      const repetida = leer().asignaciones.some(
+        (a) => a.alumno === alumno && a.recurso === recurso && a.asignatura === asignatura,
+      );
+      if (repetida) {
+        notificar(`${nombre} ya lo tiene en ${nombreAsig}`);
+        return;
+      }
+      cambiar((e) => {
+        e.asignaciones.push({
+          id: nuevoId('a'),
+          alumno,
+          recurso,
+          asignatura,
+          apartado: selApartado.value,
+          enCasa: casa.checked,
+          fecha: new Date().toISOString(),
+        });
+      });
+      notificar(`Asignado a ${nombre} en ${nombreAsig}`);
+    });
+  }
+</script>
+
+<style>
+  .da-cabecera {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+  .da-dos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--e-3);
+  }
+  .da-casa {
+    display: flex;
+    gap: var(--e-3);
+    align-items: flex-start;
+    padding: var(--e-3) var(--e-4);
+    border-radius: var(--r-m);
+    background: var(--sol-claro);
+    color: var(--sol-oscuro);
+    cursor: pointer;
+  }
+  .da-casa input {
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-top: 0.15rem;
+    accent-color: var(--sol-oscuro);
+  }
+  .da-casa > span {
+    display: grid;
+    font-size: var(--t-s);
+  }
+  .da-casa .silencio {
+    color: var(--sol-oscuro);
+  }
+  @media (width < 30rem) {
+    .da-dos {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

@@ -1,0 +1,30 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Reproductor from '@/components/alumno/Reproductor.astro';
+import Alumno from '@/layouts/Alumno.astro';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id } = Astro.props.alumno;
+---
+
+<Alumno alumno={id} titulo="Actividad" sinNavegacion>
+  <div class="actividad">
+    <Reproductor alumno={id} volver={url(`/alumno/${id}/asignaturas/`)} />
+  </div>
+</Alumno>
+
+<style>
+  .actividad {
+    min-height: 70vh;
+  }
+</style>

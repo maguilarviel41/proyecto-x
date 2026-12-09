@@ -1,0 +1,191 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Icono from '@/components/ui/Icono.astro';
+import Alumno from '@/layouts/Alumno.astro';
+import { editorAvatar } from '@/lib/editor-avatar';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id, data: a } = Astro.props.alumno;
+---
+
+<Alumno alumno={id} titulo="Crea tu avatar" volver={url(`/alumno/${id}/`)}>
+  <h1 slot="barra" class="titulo-barra">
+    ¿Cómo eres?
+  </h1>
+  <px-editor-avatar data-alumno={id}>
+    <Fragment set:html={editorAvatar(a.avatar, 'pelo').valor} />
+  </px-editor-avatar>
+  <a class="pegatina listo" href={url(`/alumno/${id}/`)} style="--c: #7fd69a">
+    <Icono nombre="check-bold" /> ¡Listo!
+  </a>
+</Alumno>
+
+<script>
+  import type { ConfigAvatar } from '@/design/avatar';
+  import { cambiar, leer } from '@/lib/demo/estado';
+  import { editorAvatar, type Categoria } from '@/lib/editor-avatar';
+
+  class PxEditorAvatar extends HTMLElement {
+    #categoria: Categoria = 'pelo';
+    connectedCallback() {
+      this.pintar();
+      this.addEventListener('click', (e) => {
+        const b = (e.target as Element).closest<HTMLElement>('button');
+        if (!b) return;
+        const alumno = this.dataset['alumno'] ?? '';
+        if (b.dataset['categoria']) {
+          this.#categoria = b.dataset['categoria'] as Categoria;
+        } else if (b.dataset['campo']) {
+          const campo = b.dataset['campo'] as keyof ConfigAvatar;
+          const valor = b.dataset['valor'] ?? '';
+          cambiar((est) => {
+            const actual = est.avatares[alumno];
+            if (actual) est.avatares[alumno] = { ...actual, [campo]: valor };
+          });
+        }
+        const foco = b.dataset['categoria']
+          ? `[data-categoria="${b.dataset['categoria']}"]`
+          : `[data-valor="${b.dataset['valor']}"][data-campo="${b.dataset['campo']}"]`;
+        this.pintar();
+        this.querySelector<HTMLElement>(foco)?.focus();
+      });
+    }
+    pintar() {
+      const config = leer().avatares[this.dataset['alumno'] ?? ''];
+      if (config) this.innerHTML = editorAvatar(config, this.#categoria).valor;
+    }
+  }
+  if (!customElements.get('px-editor-avatar'))
+    customElements.define('px-editor-avatar', PxEditorAvatar);
+</script>
+
+<style>
+  .titulo-barra {
+    font-size: clamp(1.35rem, 5vw, var(--t-2xl));
+    min-width: 0;
+  }
+  .listo {
+    flex-direction: row;
+    justify-self: center;
+    min-width: 14rem;
+    font-size: var(--t-xl);
+  }
+  .listo :global(svg) {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  px-editor-avatar {
+    display: block;
+  }
+  px-editor-avatar :global(.editor) {
+    display: grid;
+    grid-template-columns: minmax(14rem, 22rem) 1fr;
+    gap: var(--e-6);
+    align-items: start;
+  }
+  px-editor-avatar :global(.editor__vista) {
+    position: sticky;
+    top: var(--e-4);
+  }
+  px-editor-avatar :global(.editor__grande) {
+    display: block;
+    border: 4px solid var(--tinta);
+    border-radius: var(--r-xl);
+    background: var(--cielo-claro);
+    box-shadow: 0 8px 0 var(--tinta);
+    overflow: hidden;
+  }
+  px-editor-avatar :global(.editor__grande svg) {
+    transform: translateY(5%);
+  }
+  px-editor-avatar :global(.editor__controles) {
+    display: grid;
+    gap: var(--e-5);
+  }
+  px-editor-avatar :global(.editor__categorias) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--e-3);
+  }
+  px-editor-avatar :global(.editor__cat) {
+    min-height: var(--toque);
+    padding: var(--e-2) var(--e-4);
+    font-size: var(--t-m);
+  }
+  px-editor-avatar :global(.editor__cat[aria-pressed='true']) {
+    --c: var(--sol);
+  }
+  px-editor-avatar :global(.editor__grupo) {
+    display: grid;
+    gap: var(--e-3);
+    padding: 0;
+    border: 0;
+  }
+  px-editor-avatar :global(.editor__grupo legend) {
+    margin-bottom: var(--e-3);
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    font-size: var(--t-xl);
+  }
+  px-editor-avatar :global(.editor__opciones) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+    gap: var(--e-3);
+  }
+  px-editor-avatar :global(.editor__opciones--color) {
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  }
+  px-editor-avatar :global(.editor__opcion) {
+    display: grid;
+    justify-items: center;
+    gap: var(--e-1);
+    min-height: var(--toque);
+    padding: var(--e-2);
+    border: 3px solid var(--linea-fuerte);
+    border-radius: var(--r-l);
+    background: var(--blanco);
+    font-weight: 700;
+    font-size: var(--t-s);
+  }
+  px-editor-avatar :global(.editor__opcion[aria-pressed='true']) {
+    border-color: var(--tinta);
+    background: var(--sol-claro);
+    box-shadow: 0 4px 0 var(--tinta);
+  }
+  px-editor-avatar :global(.editor__mini) {
+    width: 5rem;
+    border-radius: 50%;
+    background: var(--cielo-claro);
+    overflow: hidden;
+  }
+  px-editor-avatar :global(.editor__mini svg) {
+    transform: translateY(6%);
+  }
+  px-editor-avatar :global(.editor__muestra) {
+    width: 3.5rem;
+    height: 3.5rem;
+    border: 3px solid var(--tinta);
+    border-radius: 50%;
+    background: var(--m);
+  }
+  @media (width < 48rem) {
+    px-editor-avatar :global(.editor) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    px-editor-avatar :global(.editor__vista) {
+      position: static;
+      width: 12rem;
+      justify-self: center;
+    }
+  }
+</style>

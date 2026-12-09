@@ -1,0 +1,74 @@
+# Verifica el prototipo en cada push y pull request, y en main lo publica en GitHub Pages
+# (https://<usuario>.github.io/proyecto-x/).
+name: Prototipo
+
+on:
+  push:
+    branches: [main]
+    paths: ['prototipo/**', '.nvmrc', '.github/workflows/prototipo.yml']
+  pull_request:
+    paths: ['prototipo/**', '.nvmrc', '.github/workflows/prototipo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prototipo-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: prototipo
+
+jobs:
+  verificar:
+    name: Formato, lint, tipos y tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: prototipo/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verificar
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-playwright
+          path: prototipo/test-results/
+          retention-days: 7
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: verificar
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    env:
+      BASE_PATH: /${{ github.event.repository.name }}/
+      SITE_URL: https://${{ github.repository_owner }}.github.io
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: prototipo/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/comprobar-enlaces.mjs
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: prototipo/dist
+      - id: despliegue
+        uses: actions/deploy-pages@v5

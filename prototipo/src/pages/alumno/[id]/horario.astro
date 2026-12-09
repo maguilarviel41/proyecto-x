@@ -1,0 +1,119 @@
+---
+import { getCollection, type CollectionEntry } from 'astro:content';
+
+import Ilustracion from '@/components/ui/Ilustracion.astro';
+import { DIAS, FRANJAS } from '@/config';
+import type { NombreIlustracion } from '@/design/ilustraciones';
+import Alumno from '@/layouts/Alumno.astro';
+import { diaLectivo } from '@/lib/fechas';
+import { url } from '@/lib/rutas';
+
+export async function getStaticPaths() {
+  return (await getCollection('alumnado')).map((alumno) => ({
+    params: { id: alumno.id },
+    props: { alumno },
+  }));
+}
+interface Props {
+  alumno: CollectionEntry<'alumnado'>;
+}
+const { id, data: a } = Astro.props.alumno;
+const asignaturas = new Map((await getCollection('asignaturas')).map((x) => [x.id, x.data]));
+const { dia: hoy, esHoy } = diaLectivo();
+---
+
+<Alumno alumno={id} titulo="Horario" volver={url(`/alumno/${id}/`)}>
+  <h1 slot="barra" class="titulo-barra">
+    Mi horario
+  </h1>
+  <div class="semana">
+    {a.horario.map((dia, d) => (
+      <section
+        class:list={['dia', { 'dia--hoy': esHoy && d + 1 === hoy }]}
+        aria-labelledby={`d-${d}`}
+      >
+        <h2 id={`d-${d}`}>
+          {DIAS[d]}
+          {esHoy && d + 1 === hoy && <span class="chip chip--sol">Hoy</span>}
+        </h2>
+        <ol role="list">
+          {dia.map((ref, f) => {
+            const asig = asignaturas.get(ref.id);
+            return (
+              <li class="clase" style={asig ? `--c: var(--${asig.color})` : undefined}>
+                <Ilustracion nombre={ref.id as NombreIlustracion} />
+                <span>
+                  <span class="clase__hora">{FRANJAS[f]?.inicio}</span>
+                  {asig?.nombre}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Alumno>
+
+<style>
+  .titulo-barra {
+    font-size: clamp(1.35rem, 5vw, var(--t-2xl));
+    min-width: 0;
+  }
+  .semana {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(10rem, 1fr));
+    gap: var(--e-3);
+    overflow-x: auto;
+    padding-bottom: var(--e-3);
+  }
+  .dia {
+    display: grid;
+    align-content: start;
+    gap: var(--e-3);
+    padding: var(--e-3);
+    border: 3px solid transparent;
+    border-radius: var(--r-l);
+  }
+  .dia--hoy {
+    border-color: var(--tinta);
+    background: var(--blanco);
+    box-shadow: 0 6px 0 var(--tinta);
+  }
+  .dia h2 {
+    display: flex;
+    gap: var(--e-2);
+    align-items: center;
+    justify-content: center;
+    font-size: var(--t-l);
+  }
+  .dia ol {
+    display: grid;
+    gap: var(--e-2);
+  }
+  .clase {
+    display: flex;
+    align-items: center;
+    gap: var(--e-2);
+    padding: var(--e-2);
+    border: 2.5px solid var(--tinta);
+    border-radius: var(--r-m);
+    background: var(--c);
+    font-family: var(--f-titulo);
+    font-weight: 900;
+    font-size: var(--t-s);
+    line-height: 1.15;
+  }
+  .clase :global(svg) {
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .clase > span {
+    display: grid;
+  }
+  .clase__hora {
+    font-weight: 700;
+    font-size: var(--t-xs);
+  }
+</style>

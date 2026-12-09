@@ -1,0 +1,30 @@
+[
+  { "id": "e1", "fecha": "2026-11-25", "titulo": "Visita de la fisioterapeuta", "tipo": "centro" },
+  { "id": "e2", "fecha": "2026-12-03", "titulo": "Claustro", "tipo": "centro" },
+  {
+    "id": "e3",
+    "fecha": "2026-12-10",
+    "titulo": "Reunión con la familia de Lola",
+    "tipo": "familia"
+  },
+  {
+    "id": "e4",
+    "fecha": "2026-12-14",
+    "titulo": "Coordinación con la tutora de 4.º A",
+    "tipo": "coordinacion"
+  },
+  {
+    "id": "e5",
+    "fecha": "2026-12-16",
+    "titulo": "Sesión de evaluación del primer trimestre",
+    "tipo": "evaluacion"
+  },
+  { "id": "e6", "fecha": "2026-12-18", "titulo": "Festival de Navidad", "tipo": "centro" },
+  { "id": "e7", "fecha": "2027-01-12", "titulo": "Revisión del plan de Lola", "tipo": "familia" },
+  {
+    "id": "e8",
+    "fecha": "2027-01-20",
+    "titulo": "Reunión con la familia de Hugo",
+    "tipo": "familia"
+  }
+]
